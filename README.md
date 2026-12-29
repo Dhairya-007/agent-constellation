@@ -56,6 +56,36 @@ No sessions yet? The app offers an invented one to look around. You can also try
 
 <kbd>1</kbd>–<kbd>4</kbd> switch views, <kbd>Space</kbd> replays the session, <kbd>←</kbd> <kbd>→</kbd> step through agents, <kbd>Esc</kbd> clears.
 
+## The commands
+
+The app is the default. These are for the terminal.
+
+| | |
+|---|---|
+| `constellation cost` | What a session cost, per subagent and per model. Cache reads are billed separately, which is where a long session's money actually goes. |
+| `constellation compare A B` | Two sessions side by side: grade, the checks that moved, cost, duration, which subagent types appeared. For "did that CLAUDE.md change help?" |
+| `constellation stats` | Every session at once: spend over time, the checks you fail most often, the subagent types you reach for. |
+| `constellation search PATTERN` | Find a session by what it said, wrote or ran. `-e` for regex, `-f` to pick a field. |
+| `constellation watch` | Follow a running session in the terminal, a line per subagent out and back. |
+| `constellation score --markdown` | The delegation report as markdown, for pasting into a pull request. Add `--redact` first. |
+
+```console
+$ constellation cost
+             COST      TOKENS  AGENT
+  main       $109  185,858,670  the main thread
+           $0.024     364,872  web-fetch Research Zalando RESTful guidelines
+           $0.015     162,635  web-fetch Research Twilio API conventions
+
+  prices as of 2026-12-29, 5m cache writes
+```
+
+Prices are a dated table with a link to their source. Override any row in
+`~/.config/agent-constellation/pricing.json`. Two things a transcript cannot
+tell you, and the output says so rather than hiding them: it records how many
+cache-creation tokens were used but not whether a 5-minute or 1-hour cache
+bought them (`--cache-ttl 1h` prices the other way), and Haiku 5.5 bills more
+above a 100,000-token prompt than the lower tier used here.
+
 <table>
 <tr>
 <td width="50%"><img src="docs/img/replay.gif" alt="A replay in the sky view: a sweep moves clockwise and lights up each subagent arc as it is dispatched"></td>
