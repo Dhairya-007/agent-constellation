@@ -14,9 +14,11 @@ from . import __version__
 from .parse import default_root, find_sessions, load_session, resolve
 from .compare import compare
 from .pricing import PRICES_AS_OF, load_prices, money, session_cost
-from .render import session_data, write_html
+from .render import markdown_report, session_data, write_html
 from .score import report
+from .search import FIELDS, group, search
 from .stats import collect, weakest_checks
+from .watch import follow
 
 MARK = {"pass": "\u2713", "warn": "!", "fail": "\u2717", "skip": "-"}
 ASCII_MARK = {"pass": "+", "warn": "!", "fail": "x", "skip": "-"}
@@ -90,6 +92,9 @@ def cmd_score(args) -> int:
     if args.json:
         data = session_data(session, redact=args.redact)
         print(json.dumps(data if args.full else data["report"], indent=2))
+        return 0
+    if args.markdown:
+        print(markdown_report(session, redact=args.redact, evidence=args.evidence))
         return 0
     rep = report(session)
     tty = sys.stdout.isatty() and not args.no_color
@@ -300,6 +305,47 @@ def cmd_stats(args) -> int:
     return 0
 
 
+def cmd_search(args) -> int:
+    hits = search(
+        args.pattern,
+        args.root,
+        regex=args.regex,
+        ignore_case=not args.case_sensitive,
+        fields=args.field or FIELDS,
+        limit=args.limit,
+    )
+    if args.json:
+        print(json.dumps([h.__dict__ for h in hits], indent=2))
+        return 0
+    if not hits:
+        print(f"No session mentions {args.pattern!r}")
+        return 1
+
+    tty = sys.stdout.isatty() and not args.no_color
+    sessions = group(hits)
+    for entry in sessions:
+        when = datetime.fromtimestamp(entry["when"]).strftime("%Y-%m-%d %H:%M")
+        print(f"\n{_paint(entry['id'][:8], '1', tty)}  {when}  {entry['title'][:58]}")
+        for hit in entry["hits"][: args.per_session]:
+            where = _paint(f"{hit.field:<7}", "36", tty)
+            who = f"{hit.agent[:24]:<24}" if hit.agent else " " * 24
+            print(f"  {where} {who} {hit.line}")
+        if len(entry["hits"]) > args.per_session:
+            print(f"  {'':<7} {'':<24} ... {len(entry['hits']) - args.per_session} more here")
+    print(
+        f"\n{len(hits)} hit(s) in {len(sessions)} session(s)"
+    )
+    return 0
+
+
+def cmd_watch(args) -> int:
+    try:
+        follow(args.session, args.root, interval=args.interval, idle_timeout=args.idle_timeout)
+    except KeyboardInterrupt:
+        print()
+    return 0
+
+
 def cmd_demo(args) -> int:
     from .demo import write_demo
 
@@ -349,6 +395,9 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("score", help="print the delegation report in the terminal")
     p.add_argument("session", nargs="?", default="latest")
     p.add_argument("--json", action="store_true", help="print the report as JSON")
+    p.add_argument(
+        "--markdown", action="store_true", help="print the report as markdown, for a PR comment"
+    )
     p.add_argument("--full", action="store_true", help="with --json, print every agent too")
     p.add_argument("--redact", action="store_true")
     p.add_argument("--evidence", type=int, default=3, help="evidence lines per check (default 3)")
@@ -385,6 +434,34 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache-ttl", choices=("5m", "1h"), default="5m")
     p.add_argument("--no-color", action="store_true")
     p.set_defaults(func=cmd_stats)
+
+    p = sub.add_parser("search", help="find a session by what it said, wrote or ran")
+    p.add_argument("pattern")
+    p.add_argument("-e", "--regex", action="store_true", help="treat the pattern as a regex")
+    p.add_argument("-s", "--case-sensitive", action="store_true")
+    p.add_argument(
+        "-f",
+        "--field",
+        action="append",
+        choices=FIELDS,
+        help="only search this field; repeatable (default: all)",
+    )
+    p.add_argument("-n", "--limit", type=int, help="stop after N matching sessions")
+    p.add_argument("--per-session", type=int, default=6, help="hits to show per session")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--no-color", action="store_true")
+    p.set_defaults(func=cmd_search)
+
+    p = sub.add_parser("watch", help="follow a running session in the terminal")
+    p.add_argument("session", nargs="?", default="latest")
+    p.add_argument("--interval", type=float, default=2.0, help="seconds between checks")
+    p.add_argument(
+        "--idle-timeout",
+        type=float,
+        default=900.0,
+        help="stop after this many quiet seconds (default 900; 0 to never stop)",
+    )
+    p.set_defaults(func=cmd_watch)
 
     p = sub.add_parser("demo", help="draw a made-up session, to see what the viewer does")
     p.add_argument("-o", "--out")
