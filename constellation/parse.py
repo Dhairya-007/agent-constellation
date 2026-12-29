@@ -11,6 +11,8 @@ a record that lacks it is skipped, never fatal.
 
 from __future__ import annotations
 
+import os
+
 import json
 import re
 from collections import Counter
@@ -371,6 +373,15 @@ def load_session(path: Path) -> Session:
 
 
 def default_root() -> Path:
+    """Where transcripts live.
+
+    CONSTELLATION_ROOT overrides it, for a container that mounts them
+    somewhere else or a machine that keeps ~/.claude elsewhere. --root still
+    wins over both.
+    """
+    override = os.environ.get("CONSTELLATION_ROOT")
+    if override:
+        return Path(override).expanduser()
     return Path.home() / ".claude" / "projects"
 
 

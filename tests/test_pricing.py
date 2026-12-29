@@ -169,3 +169,32 @@ class Money(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Root(unittest.TestCase):
+    def test_env_var_overrides_the_default_transcripts_folder(self):
+        import os
+
+        from constellation.parse import default_root
+
+        before = os.environ.get("CONSTELLATION_ROOT")
+        try:
+            os.environ["CONSTELLATION_ROOT"] = "/tmp/constellation-test-root"
+            self.assertEqual(str(default_root()), "/tmp/constellation-test-root")
+        finally:
+            if before is None:
+                os.environ.pop("CONSTELLATION_ROOT", None)
+            else:
+                os.environ["CONSTELLATION_ROOT"] = before
+
+    def test_without_the_env_var_it_is_under_home(self):
+        import os
+
+        from constellation.parse import default_root
+
+        before = os.environ.pop("CONSTELLATION_ROOT", None)
+        try:
+            self.assertTrue(str(default_root()).endswith(".claude/projects"))
+        finally:
+            if before is not None:
+                os.environ["CONSTELLATION_ROOT"] = before
