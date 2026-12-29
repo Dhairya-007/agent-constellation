@@ -52,3 +52,27 @@ class Markdown(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AsciiFallback(unittest.TestCase):
+    """A Windows console may be cp1252, which has none of the mark emoji."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.session = load_session(write_demo(Path(cls.tmp.name)))
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_ascii_marks_encode_on_a_cp1252_console(self):
+        text = markdown_report(self.session, ascii_marks=True)
+        text.encode("cp1252")  # raises if any glyph is outside the codepage
+
+    def test_ascii_marks_still_distinguish_the_statuses(self):
+        text = markdown_report(self.session, ascii_marks=True)
+        self.assertIn("| pass |", text)
+
+    def test_the_default_still_uses_the_emoji(self):
+        self.assertIn("\u2705", markdown_report(self.session))

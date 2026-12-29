@@ -100,3 +100,37 @@ class StatsCli(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AsciiBars(unittest.TestCase):
+    def test_the_bar_falls_back_to_ascii_when_stdout_cannot_encode_blocks(self):
+        import io
+
+        from constellation import cli
+
+        class Cp1252Stdout(io.StringIO):
+            encoding = "cp1252"
+
+        real = cli.sys.stdout
+        cli.sys.stdout = Cp1252Stdout()
+        try:
+            bar = cli._bar(0.5)
+        finally:
+            cli.sys.stdout = real
+        bar.encode("cp1252")
+        self.assertIn("#", bar)
+
+    def test_the_bar_uses_blocks_when_stdout_can_encode_them(self):
+        import io
+
+        from constellation import cli
+
+        class Utf8Stdout(io.StringIO):
+            encoding = "utf-8"
+
+        real = cli.sys.stdout
+        cli.sys.stdout = Utf8Stdout()
+        try:
+            self.assertIn("\u2588", cli._bar(0.5))
+        finally:
+            cli.sys.stdout = real
