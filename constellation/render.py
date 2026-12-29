@@ -177,3 +177,68 @@ def write_html(session: Session, out: Path, redact: bool = False) -> Path:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(render_html(session_data(session, redact)), encoding="utf-8")
     return out
+
+
+MARK_MD = {"pass": "\u2705", "warn": "\u26a0\ufe0f", "fail": "\u274c", "skip": "\u2796"}
+
+
+def markdown_report(session, redact: bool = False, evidence: int = 2) -> str:
+    """The delegation report as markdown, for a pull request or an issue.
+
+    Redacted by default is wrong here -- a report you paste somewhere is a
+    report someone else reads -- but the caller decides, and the footer says
+    which way it went.
+    """
+    from .pricing import load_prices, money, session_cost
+    from .score import max_concurrency, report
+
+    rep = report(session)
+    cost = session_cost(session, table=load_prices())
+    duration = 0.0
+    if session.start is not None and session.end is not None:
+        duration = max(0.0, session.end - session.start)
+
+    score = "n/a" if rep["score"] is None else f"{rep['score'] * 100:.0f}%"
+    out = [
+        f"### Delegation report: {rep['grade']} ({score})",
+        "",
+        f"> {_escape(session.title)}" if not redact else "> (title redacted)",
+        "",
+        "| | |",
+        "|---|---|",
+        f"| Subagents | {len(session.agents)} |",
+        f"| Peak parallelism | {max_concurrency(session.agents)} |",
+        f"| Duration | {duration / 60:.0f} min |",
+        f"| Cost | {money(cost['total'])} |",
+        "",
+        "| | Check | Finding |",
+        "|---|---|---|",
+    ]
+    for check in rep["checks"]:
+        summary = " ".join(check["summary"].split())
+        out.append(f"| {MARK_MD[check['status']]} | {check['title']} | {summary} |")
+
+    failing = [c for c in rep["checks"] if c["status"] in ("fail", "warn") and c["evidence"]]
+    if failing:
+        out += ["", "<details><summary>Evidence</summary>", ""]
+        for check in failing:
+            out.append(f"**{check['title']}**")
+            out += [f"- {' '.join(line.split())}" for line in check["evidence"][:evidence]]
+            out.append("")
+        out.append("</details>")
+
+    if cost["agents"]:
+        out += ["", "<details><summary>Cost by subagent</summary>", ""]
+        out += ["| Agent | Tokens | Cost |", "|---|---:|---:|"]
+        out.append(f"| the main thread | {session.main.tokens.total:,} | {money(cost['main'])} |")
+        for row in cost["agents"]:
+            name = _escape(row["description"] or row["type"])
+            out.append(f"| `{row['type']}` {name} | {row['tokens']:,} | {money(row['cost'])} |")
+        out += ["", "</details>"]
+
+    note = "redacted" if redact else "includes briefs and returns"
+    out += [
+        "",
+        f"<sub>agent-constellation \u00b7 prices as of {cost['as_of']} \u00b7 {note}</sub>",
+    ]
+    return "\n".join(out)
