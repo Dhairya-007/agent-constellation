@@ -15,7 +15,7 @@
 # Publishing it would mean binding 0.0.0.0 and handing a reader of your
 # network every transcript on the machine. Run `constellation` on the host for
 # the app; use this image for the commands that print or write a file.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
