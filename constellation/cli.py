@@ -1,0 +1,163 @@
+"""Command line: list sessions, open one as a constellation, or score it."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import tempfile
+import webbrowser
+from datetime import datetime
+from pathlib import Path
+
+from . import __version__
+from .parse import default_root, find_sessions, load_session, resolve
+from .render import session_data, write_html
+from .score import report
+
+MARK = {"pass": "\u2713", "warn": "!", "fail": "\u2717", "skip": "-"}
+COLOR = {"pass": "32", "warn": "33", "fail": "31", "skip": "90"}
+
+
+def _paint(text: str, code: str, enabled: bool) -> str:
+    return f"\033[{code}m{text}\033[0m" if enabled else text
+
+
+def _duration(seconds: float | None) -> str:
+    if not seconds or seconds < 0:
+        return "-"
+    minutes, sec = divmod(int(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"{hours}h{minutes:02d}m"
+    if minutes:
+        return f"{minutes}m{sec:02d}s"
+    return f"{sec}s"
+
+
+def cmd_list(args) -> int:
+    sessions = find_sessions(args.root)
+    if not sessions:
+        print("No Claude Code sessions with subagents were found under", args.root or default_root())
+        return 1
+    print(f"{'SESSION':<10} {'WHEN':<17} {'AGENTS':>6}  {'GRADE':<5} TITLE")
+    for path, count, mtime in sessions[: args.limit]:
+        when = datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M")
+        grade = "  "
+        title = ""
+        if not args.fast:
+            session = load_session(path)
+            grade = report(session)["grade"]
+            title = session.title
+        print(f"{path.stem[:8]:<10} {when:<17} {count:>6}  {grade:<5} {title[:70]}")
+    if len(sessions) > args.limit:
+        print(f"... {len(sessions) - args.limit} more; use --limit to see them")
+    return 0
+
+
+def cmd_view(args) -> int:
+    path = resolve(args.session, args.root)
+    session = load_session(path)
+    if args.out:
+        out = Path(args.out)
+    else:
+        out = Path(tempfile.gettempdir()) / "agent-constellation" / f"{session.id}.html"
+    write_html(session, out, redact=args.redact)
+    print(f"Wrote {out}  ({len(session.agents)} subagents, grade {report(session)['grade']})")
+    if not args.redact:
+        print("This file holds the full briefs and returns. Use --redact before sharing it.")
+    if not args.no_open:
+        webbrowser.open(out.resolve().as_uri())
+    return 0
+
+
+def cmd_score(args) -> int:
+    path = resolve(args.session, args.root)
+    session = load_session(path)
+    if args.json:
+        data = session_data(session, redact=args.redact)
+        print(json.dumps(data if args.full else data["report"], indent=2))
+        return 0
+    rep = report(session)
+    tty = sys.stdout.isatty() and not args.no_color
+    score = "-" if rep["score"] is None else f"{rep['score'] * 100:.0f}%"
+    print(f"{session.title}")
+    print(
+        f"{len(session.agents)} subagents, peak {rep['peak']} at once, "
+        f"{_duration((session.end or 0) - (session.start or 0))}  ->  "
+        f"grade {_paint(rep['grade'], '1', tty)} ({score})\n"
+    )
+    for check in rep["checks"]:
+        status = check["status"]
+        print(f" {_paint(MARK[status], COLOR[status], tty)} {check['title']}: {check['summary']}")
+        for line in check["evidence"][: args.evidence]:
+            print(f"     {_paint(line, '90', tty)}")
+    if args.min is not None and rep["score"] is not None and rep["score"] * 100 < args.min:
+        return 2
+    return 0
+
+
+def cmd_demo(args) -> int:
+    from .demo import write_demo
+
+    root = Path(tempfile.mkdtemp(prefix="constellation-demo-"))
+    path = write_demo(root)
+    session = load_session(path)
+    out = Path(args.out) if args.out else root / "demo.html"
+    write_html(session, out)
+    print(f"Wrote {out}  (a made-up session; no real transcript was read)")
+    if not args.no_open:
+        webbrowser.open(out.resolve().as_uri())
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="constellation",
+        description="See how a Claude Code session delegated its work to subagents.",
+    )
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+    parser.add_argument("--root", type=Path, help="transcripts folder (default ~/.claude/projects)")
+    sub = parser.add_subparsers(dest="command")
+
+    p = sub.add_parser("list", help="list sessions that spawned subagents, newest first")
+    p.add_argument("-n", "--limit", type=int, default=15)
+    p.add_argument("--fast", action="store_true", help="skip grading, just list")
+    p.set_defaults(func=cmd_list)
+
+    p = sub.add_parser("view", help="draw a session as an interactive HTML constellation")
+    p.add_argument("session", nargs="?", default="latest", help="'latest', a session id prefix, or a .jsonl path")
+    p.add_argument("-o", "--out", help="where to write the HTML file")
+    p.add_argument("--redact", action="store_true", help="drop briefs, returns and full paths, for sharing")
+    p.add_argument("--no-open", action="store_true", help="write the file without opening a browser")
+    p.set_defaults(func=cmd_view)
+
+    p = sub.add_parser("score", help="print the delegation report in the terminal")
+    p.add_argument("session", nargs="?", default="latest")
+    p.add_argument("--json", action="store_true", help="print the report as JSON")
+    p.add_argument("--full", action="store_true", help="with --json, print every agent too")
+    p.add_argument("--redact", action="store_true")
+    p.add_argument("--evidence", type=int, default=3, help="evidence lines per check (default 3)")
+    p.add_argument("--min", type=float, help="exit 2 when the score is below this percentage")
+    p.add_argument("--no-color", action="store_true")
+    p.set_defaults(func=cmd_score)
+
+    p = sub.add_parser("demo", help="draw a made-up session, to see what the viewer does")
+    p.add_argument("-o", "--out")
+    p.add_argument("--no-open", action="store_true")
+    p.set_defaults(func=cmd_demo)
+    return parser
+
+
+def main(argv=None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        args = parser.parse_args(["view", *(argv or sys.argv[1:])])
+    try:
+        return args.func(args)
+    except LookupError as err:
+        print(f"constellation: {err}", file=sys.stderr)
+        return 1
+    except BrokenPipeError:
+        return 0

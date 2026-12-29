@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root {
+  color-scheme: dark;
+  --sky: #0b0e1a;
+  --sky-2: #11162a;
+  --panel: rgba(20, 25, 44, 0.78);
+  --panel-solid: #141a2e;
+  --line: rgba(160, 176, 230, 0.14);
+  --line-strong: rgba(160, 176, 230, 0.28);
+  --text: #eef1fb;
+  --text-2: #a3abc6;
+  --text-3: #6f7895;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+  --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+  --good: #0aac23; --warning: #fbb315; --critical: #eb6263; --skip: #6f7895;
+  --gold: #f3d48a;
+  --serif: "Iowan Old Style", "New York", ui-serif, "Palatino Linotype", Georgia, serif;
+  --sans: ui-sans-serif, -apple-system, "Segoe UI", system-ui, Roboto, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: radial-gradient(1200px 900px at 50% 38%, #18203d 0%, var(--sky) 62%) fixed, var(--sky);
+  color: var(--text);
+  font: 14px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+#stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.app { position: relative; z-index: 1; display: grid; grid-template-rows: auto auto 1fr; grid-template-columns: minmax(0, 1fr); min-height: 100vh; }
+.app > * { min-width: 0; }
+header {
+  display: flex; align-items: center; gap: 24px; padding: 22px 32px 14px;
+}
+.brand { display: flex; align-items: center; gap: 10px; color: var(--gold); font: 600 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.brand svg { width: 18px; height: 18px; }
+.title-block { flex: 1; min-width: 0; }
+h1 { margin: 0; font: 500 26px/1.2 var(--serif); letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; color: var(--text-2); font-size: 13px; }
+.meta b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.grade { display: flex; align-items: center; gap: 12px; cursor: pointer; border: 0; background: none; color: inherit; padding: 0; font: inherit; }
+.grade svg { width: 58px; height: 58px; }
+.grade .letter { font: 600 20px/1 var(--serif); fill: var(--text); }
+.grade small { display: block; color: var(--text-2); font-size: 12px; text-align: left; }
+.grade strong { display: block; font-size: 15px; text-align: left; }
+nav { display: flex; gap: 4px; padding: 0 32px; border-bottom: 1px solid var(--line); }
+nav button {
+  background: none; border: 0; color: var(--text-2); font: 500 14px var(--sans); padding: 10px 14px 12px;
+  border-bottom: 2px solid transparent; cursor: pointer; margin-bottom: -1px;
+}
+nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--gold); }
+nav button:hover { color: var(--text); }
+nav .spacer { flex: 1; }
+.toggle { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
+.chip-btn {
+  background: rgba(255,255,255,.04); border: 1px solid var(--line-strong); color: var(--text); border-radius: 999px;
+  padding: 6px 14px; font: 500 13px var(--sans); cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+}
+.chip-btn:hover { background: rgba(255,255,255,.09); }
+.chip-btn[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; }
+.stage { position: relative; min-height: 640px; }
+.view { display: none; }
+.stage { align-self: start; }
+.view.active { display: block; }
+#sky { width: 100%; height: calc(100vh - 150px); min-height: 620px; display: block; }
+aside {
+  border-left: 1px solid var(--line); background: var(--panel); backdrop-filter: blur(14px);
+  padding: 22px 24px 40px; overflow-y: auto; max-height: calc(100vh - 118px); position: sticky; top: 0;
+}
+aside h2 { margin: 0 0 4px; font: 500 20px/1.25 var(--serif); }
+aside h3 { margin: 22px 0 8px; font: 600 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; }
+.kv dt { color: var(--text-2); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.typechip { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); }
+.typechip svg { width: 14px; height: 14px; }
+pre.text {
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.55 var(--mono); color: #d4daf0;
+  background: rgba(5, 8, 18, .55); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+  max-height: 320px; overflow: auto; margin: 0;
+}
+.bars { display: grid; gap: 6px; }
+.bar { display: grid; grid-template-columns: 96px 1fr 44px; align-items: center; gap: 10px; font-size: 12.5px; }
+.bar span:first-child { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .track { display: block; height: 6px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
+.bar .fill { display: block; height: 100%; border-radius: 4px; background: var(--text-2); }
+.bar span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; margin: 4px 0 8px; }
+.stack i { display: block; height: 100%; }
+.stack-legend { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; font-size: 12px; color: var(--text-2); }
+.stack-legend b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.files { margin: 0; padding: 0; list-style: none; font: 12px/1.6 var(--mono); color: #c9d0ea; }
+.files li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.legend { display: grid; gap: 7px; }
+.legend button {
+  display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 10px; background: none; border: 0;
+  color: var(--text); font: 13px var(--sans); padding: 3px 6px; margin: 0 -6px; border-radius: 6px; cursor: pointer; text-align: left;
+}
+.legend button:hover { background: rgba(255,255,255,.05); }
+.legend button[aria-pressed="false"] { opacity: .4; }
+.legend svg { width: 16px; height: 16px; }
+.legend .n { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.hint { color: var(--text-3); font-size: 12px; margin-top: 18px; }
+kbd { font: 11px var(--mono); border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 5px; color: var(--text-2); }
+.copy { float: right; background: none; border: 0; color: var(--text-3); cursor: pointer; font: 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; }
+.copy:hover { color: var(--text); }
+#tooltip {
+  position: fixed; pointer-events: none; z-index: 10; background: var(--panel-solid); border: 1px solid var(--line-strong);
+  border-radius: 10px; padding: 10px 12px; font-size: 12.5px; max-width: 300px; box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s;
+}
+#tooltip.show { opacity: 1; transform: none; }
+#tooltip .t { font-weight: 600; margin-bottom: 4px; }
+#tooltip .r { display: flex; justify-content: space-between; gap: 18px; color: var(--text-2); }
+#tooltip .r b { color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* sky */
+.ring { fill: none; stroke: var(--line); }
+.tick { stroke: var(--line-strong); }
+.tick-label { fill: var(--text-3); font: 11px var(--sans); font-variant-numeric: tabular-nums; }
+.gap-mark { stroke: var(--text-3); stroke-dasharray: 2 4; }
+.gap-label { fill: var(--text-3); font: italic 10.5px var(--sans); }
+.arc { fill: none; stroke-linecap: round; stroke-width: 3.2; transition: opacity .2s; }
+.arc-hit { fill: none; stroke: transparent; stroke-width: 18; cursor: pointer; }
+.thread { stroke-width: 1; opacity: .32; transition: opacity .2s; }
+.glyph { cursor: pointer; transition: opacity .2s; }
+.ret { fill: var(--sky); stroke-width: 1.6; }
+.agent-label { fill: var(--text-2); font: 11px var(--sans); pointer-events: none; paint-order: stroke; stroke: var(--sky); stroke-width: 4px; stroke-linejoin: round; }
+.dim .arc, .dim .glyph, .dim .thread, .dim .ret { opacity: .12; }
+.dim .agent.lit .arc, .dim .agent.lit .glyph, .dim .agent.lit .ret { opacity: 1; }
+.dim .agent.lit .thread { opacity: .8; }
+.dim .agent-label { opacity: .3; }
+.dim .agent.lit .agent-label { opacity: 1; fill: var(--text); }
+#view-sky { position: relative; }
+.agent.selected .arc { stroke-width: 5; }
+.sweep { stroke: var(--gold); stroke-width: 1.2; opacity: .85; }
+.core-label { fill: var(--text); font: 500 15px var(--serif); text-anchor: middle; }
+.core-sub { fill: var(--text-2); font: 11.5px var(--sans); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.controls { position: absolute; left: 28px; bottom: 22px; display: flex; gap: 8px; align-items: center; }
+.clock { color: var(--text-2); font: 12.5px var(--sans); font-variant-numeric: tabular-nums; min-width: 90px; }
+/* 3D */
+#view-galaxy { position: relative; }
+#galaxy { width: 100%; height: calc(100vh - 150px); min-height: 620px; display: block; cursor: grab; touch-action: none; }
+#galaxy.grabbing { cursor: grabbing; }
+#galaxy.pointing { cursor: pointer; }
+.hint3 { position: absolute; right: 26px; top: 18px; text-align: right; color: var(--text-3); font-size: 12px; pointer-events: none; }
+/* timeline */
+#timeline { padding: 18px 28px 40px; overflow-x: auto; }
+#timeline svg { display: block; }
+.row-label { fill: var(--text); font: 12.5px var(--sans); }
+.row-sub { fill: var(--text-3); font: 11px var(--sans); }
+.row-bg { fill: transparent; cursor: pointer; }
+.row-bg:hover { fill: rgba(255,255,255,.035); }
+.row.selected .row-bg { fill: rgba(243, 212, 138, .07); }
+.grid { stroke: var(--line); }
+.axis { fill: var(--text-3); font: 11px var(--sans); font-variant-numeric: tabular-nums; }
+.clash { fill: var(--critical); }
+/* report */
+#report { padding: 26px 32px 60px; max-width: 980px; }
+.score-head { display: flex; align-items: center; gap: 22px; margin-bottom: 26px; }
+.score-head svg { width: 110px; height: 110px; }
+.score-head .big { font: 600 34px/1 var(--serif); fill: var(--text); }
+.score-head p { margin: 6px 0 0; color: var(--text-2); max-width: 560px; }
+.score-head h2 { margin: 0; font: 500 24px/1.2 var(--serif); }
+.check { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 10px; background: rgba(15, 19, 36, .6); }
+.check-top { display: flex; align-items: flex-start; gap: 14px; }
+.badge { display: inline-flex; align-items: center; gap: 6px; font: 600 11.5px var(--sans); letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px 3px 7px; border-radius: 999px; white-space: nowrap; margin-top: 2px; }
+.badge svg { width: 13px; height: 13px; }
+.badge.pass { color: var(--good); background: rgba(10,172,35,.12); }
+.badge.warn { color: var(--warning); background: rgba(251,179,21,.12); }
+.badge.fail { color: var(--critical); background: rgba(235,98,99,.13); }
+.badge.skip { color: var(--skip); background: rgba(111,120,149,.12); }
+.check h4 { margin: 0; font: 600 15px/1.35 var(--sans); }
+.check .sum { margin: 3px 0 0; color: var(--text); }
+.check .why { margin: 4px 0 0; color: var(--text-3); font-size: 13px; }
+.check details { margin-top: 10px; }
+.check summary { color: var(--text-2); cursor: pointer; font-size: 13px; }
+.check ul { margin: 8px 0 0; padding-left: 18px; color: var(--text-2); font-size: 13px; }
+.check li { margin: 2px 0; overflow-wrap: anywhere; }
+.disclaimer { color: var(--text-3); font-size: 12.5px; margin-top: 22px; max-width: 700px; }
+.empty { display: grid; place-items: center; height: 60vh; color: var(--text-2); text-align: center; }
+.redacted { color: var(--warning); font-size: 12px; border: 1px solid rgba(251,179,21,.35); border-radius: 999px; padding: 2px 10px; }
+footer { color: var(--text-3); font-size: 12px; padding: 0 32px 18px; }
+footer a { color: var(--text-2); }
+@media (max-width: 1100px) {
+  main { grid-template-columns: 1fr; }
+  aside { position: static; max-height: none; border-left: 0; border-top: 1px solid var(--line); }
+  #sky { height: 78vw; min-height: 420px; }
+  header { flex-wrap: wrap; padding: 18px 18px 10px; }
+  nav { padding: 0 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="app">
+  <header>
+    <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1l2.2 7.8L22 11l-7.8 2.2L12 21l-2.2-7.8L2 11l7.8-2.2z"/></svg>Agent Constellation</div>
+    <div class="title-block">
+      <h1 id="title"></h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <button class="grade" id="grade" title="Open the delegation report"></button>
+  </header>
+  <nav role="tablist">
+    <button role="tab" data-view="sky" aria-selected="true">Sky</button>
+    <button role="tab" data-view="galaxy" aria-selected="false">3D</button>
+    <button role="tab" data-view="timeline" aria-selected="false">Timeline</button>
+    <button role="tab" data-view="report" aria-selected="false">Delegation report</button>
+    <span class="spacer"></span>
+    <div class="toggle"><button class="chip-btn" id="warp" aria-pressed="true" title="Squeeze long idle stretches so the busy parts get the room">Compress idle time</button></div>
+  </nav>
+  <main>
+    <div class="stage">
+      <section class="view active" id="view-sky">
+        <svg id="sky" viewBox="0 0 1000 1000" role="img" aria-label="Subagents arranged clockwise by time"></svg>
+        <div class="controls">
+          <button class="chip-btn" id="replay"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1l9 5-9 5z"/></svg>Replay</button>
+          <span class="clock" id="clock"></span>
+        </div>
+      </section>
+      <section class="view" id="view-galaxy">
+        <canvas id="galaxy" aria-label="Subagents as a time helix you can orbit: drag to rotate, scroll to zoom, click a star to open it"></canvas>
+        <div class="controls">
+          <button class="chip-btn" id="replay3"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1l9 5-9 5z"/></svg>Replay</button>
+          <button class="chip-btn" id="spin" aria-pressed="true">Auto-rotate</button>
+          <button class="chip-btn" id="reset3">Reset view</button>
+        </div>
+        <div class="hint3">Drag to orbit · scroll to zoom · click a star · double-click to reset<br>Time spirals upward: one turn is the whole session</div>
+      </section>
+      <section class="view" id="view-timeline"><div id="timeline"></div></section>
+      <section class="view" id="view-report"><div id="report"></div></section>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </main>
+  <footer>Made with <a href="https://github.com/Dhairya-007/agent-constellation">agent-constellation</a> <span id="ver"></span>. Built from a local Claude Code transcript; nothing left this machine.</footer>
+</div>
+<div id="tooltip" role="tooltip"></div>
+<script>
+const DATA = /*__DATA__*/null;
+(function () {
+"use strict";
+const NS = "http://www.w3.org/2000/svg";
+const STILL = /still/.test(location.hash);
+const REDUCED = STILL || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const h = (tag, attrs = {}, text) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text != null) n.textContent = text;
+  return n;
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const TYPE_NAMES = { 1: "General purpose", 2: "Explore", 3: "Plan", 4: "Web fetch", 5: "Review", 6: "Task / guide", 7: "Other" };
+const color = (slot) => `var(--s${slot})`;
+const hex = { 1: "#338ced", 2: "#e76624", 3: "#00a888", 4: "#d28e05", 5: "#e24d8b", 6: "#0aac23", 7: "#9887ef" };
+
+function fmtDur(sec) {
+  if (!isFinite(sec) || sec < 0) return "–";
+  if (sec < 60) return `${Math.round(sec)}s`;
+  const m = Math.floor(sec / 60), s = Math.round(sec % 60);
+  if (m < 60) return `${m}m ${String(s).padStart(2, "0")}s`;
+  const hr = Math.floor(m / 60);
+  return `${hr}h ${String(m % 60).padStart(2, "0")}m`;
+}
+function fmtTok(n) {
+  if (!n) return "0";
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + "B";
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "k";
+  return String(n);
+}
+const fmtClock = (t) => t ? new Date(t * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–";
+const fmtDate = (t) => t ? new Date(t * 1000).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }) : "";
+
+/* glyphs: shape is the second encoding of type, so it never rests on color alone */
+function glyphPath(slot, r) {
+  const p = (pts) => "M" + pts.map((q) => q.map((v) => v.toFixed(2)).join(" ")).join("L") + "Z";
+  const poly = (n, rot, rr = r) => Array.from({ length: n }, (_, i) => {
+    const a = rot + (i * 2 * Math.PI) / n;
+    return [rr * Math.cos(a), rr * Math.sin(a)];
+  });
+  switch (slot) {
+    case 1: return `M${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+    case 2: return p(poly(4, -Math.PI / 2, r * 1.2));
+    case 3: return p(poly(3, -Math.PI / 2, r * 1.25));
+    case 4: return p(poly(4, Math.PI / 4, r * 1.15));
+    case 5: { const pts = []; for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 4; const rr = i % 2 ? r * 0.45 : r * 1.35; pts.push([rr * Math.cos(a), rr * Math.sin(a)]); } return p(pts); }
+    case 6: return p(poly(6, 0, r * 1.1));
+    default: return `M${-r} 0a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0ZM${-r * 0.45} 0a${r * 0.45} ${r * 0.45} 0 1 1 ${r * 0.9} 0a${r * 0.45} ${r * 0.45} 0 1 1 ${-r * 0.9} 0Z`;
+  }
+}
+function glyphSvg(slot, size = 14) {
+  return `<svg viewBox="-9 -9 18 18" width="${size}" height="${size}" aria-hidden="true"><path d="${glyphPath(slot, 6)}" fill="${hex[slot]}" fill-rule="evenodd"/></svg>`;
+}
+
+/* starfield */
+function starfield() {
+  const c = $("#stars"), ctx = c.getContext("2d");
+  let stars = [], w, hgt, dpr;
+  function resize() {
+    dpr = Math.min(devicePixelRatio || 1, 2);
+    w = c.width = innerWidth * dpr; hgt = c.height = innerHeight * dpr;
+    const n = Math.round((innerWidth * innerHeight) / 5200);
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    stars = Array.from({ length: n }, () => ({ x: rnd() * w, y: rnd() * hgt, r: (rnd() ** 3 * 1.3 + 0.25) * dpr, a: rnd() * 0.6 + 0.15, p: rnd() * 6.28, s: rnd() * 0.8 + 0.2 }));
+    draw(0);
+  }
+  function draw(t) {
+    ctx.clearRect(0, 0, w, hgt);
+    for (const s of stars) {
+      const tw = REDUCED ? 1 : 0.65 + 0.35 * Math.sin(t / 1000 * s.s + s.p);
+      ctx.globalAlpha = s.a * tw;
+      ctx.fillStyle = s.r > 1.1 * dpr ? "#fff6dc" : "#cdd6ff";
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.283); ctx.fill();
+    }
+  }
+  addEventListener("resize", resize);
+  resize();
+  if (!REDUCED) { const loop = (t) => { draw(t); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+}
+
+/* time warp: long idle stretches are squeezed so busy parts get room */
+function buildWarp(start, end, agents, compress) {
+  const span = Math.max(end - start, 1);
+  if (!compress) return { f: (t) => (t - start) / span, gaps: [] };
+  const iv = agents.filter((a) => a.start != null).map((a) => [a.start, Math.max(a.end ?? a.start, a.start)]).sort((x, y) => x[0] - y[0]);
+  const merged = [];
+  for (const [a, b] of iv) {
+    if (merged.length && a <= merged[merged.length - 1][1]) merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], b);
+    else merged.push([a, b]);
+  }
+  const active = merged.reduce((t, [a, b]) => t + (b - a), 0) || span;
+  const threshold = Math.max(active * 0.12, span * 0.01), squeezed = Math.max(active * 0.035, 1);
+  const segs = []; let cur = start; const gaps = [];
+  const pushGap = (a, b) => {
+    if (b - a > threshold) { segs.push([a, b, squeezed, true]); gaps.push([a, b]); }
+    else if (b > a) segs.push([a, b, b - a, false]);
+  };
+  for (const [a, b] of merged) { pushGap(cur, a); segs.push([Math.max(a, cur), b, Math.max(b - Math.max(a, cur), 0), false]); cur = Math.max(cur, b); }
+  pushGap(cur, end);
+  const total = segs.reduce((s, x) => s + x[2], 0) || 1;
+  let acc = 0; const cum = segs.map((s) => { const c = acc; acc += s[2]; return c; });
+  const f = (t) => {
+    if (t <= start) return 0;
+    if (t >= end) return 1;
+    for (let i = 0; i < segs.length; i++) {
+      const [a, b, len] = segs[i];
+      if (t <= b) return (cum[i] + (b > a ? ((t - a) / (b - a)) * len : 0)) / total;
+    }
+    return 1;
+  };
+  return { f, gaps };
+}
+
+if (!DATA) { document.body.innerHTML = '<div class="empty">No session data in this file.</div>'; return; }
+starfield();
+const S = DATA.session, R = DATA.report;
+const agents = DATA.agents.map((a, i) => ({ ...a, index: i }));
+const byId = Object.fromEntries(agents.map((a) => [a.id, a]));
+const hidden = new Set();
+let selected = null, warpOn = true, warp;
+let sweepU = 1;
+
+$("#ver").textContent = "v" + DATA.generator.version;
+document.title = document.title || "Agent Constellation";
+$("#title").textContent = S.title;
+$("#title").title = S.title;
+const meta = $("#meta");
+const metaItems = [
+  ["", fmtDate(S.start)],
+  ["Duration", fmtDur(S.duration)],
+  ["Subagents", S.agent_count],
+  ["Peak parallel", R.peak],
+  ["Tokens", fmtTok(S.total_tokens)],
+];
+for (const [k, v] of metaItems) meta.insertAdjacentHTML("beforeend", k ? `<span>${esc(k)} <b>${esc(v)}</b></span>` : `<span>${esc(v)}</span>`);
+if (DATA.generator.redacted) meta.insertAdjacentHTML("beforeend", '<span class="redacted">Redacted: briefs, returns and paths removed</span>');
+
+function ringSvg(score, size, letter, cls) {
+  const r = 42, c = 2 * Math.PI * r, v = score == null ? 0 : score;
+  const col = v >= 0.75 ? "var(--good)" : v >= 0.5 ? "var(--warning)" : "var(--critical)";
+  return `<svg viewBox="0 0 100 100" width="${size}" height="${size}" aria-hidden="true"><circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(c * v).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" class="${cls}">${esc(letter)}</text></svg>`;
+}
+const pct = R.score == null ? "–" : Math.round(R.score * 100) + "%";
+$("#grade").innerHTML = ringSvg(R.score, 58, R.grade, "letter") + `<span><small>Delegation</small><strong>${pct}</strong></span>`;
+$("#grade").addEventListener("click", () => showView("report"));
+
+/* tabs */
+function showView(name) {
+  document.querySelectorAll("nav [role=tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === name)));
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + name));
+  if (name === "timeline") drawTimeline();
+  name === "galaxy" ? startGalaxy() : (G.running = false);
+}
+document.querySelectorAll("nav [role=tab]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.view)));
+
+/* tooltip */
+const tip = $("#tooltip");
+function showTip(a, ev) {
+  tip.innerHTML = `<div class="t">${esc(a.description)}</div>
+    <div class="r"><span>Type</span><b>${esc(a.type)}</b></div>
+    <div class="r"><span>Ran</span><b>${fmtClock(a.start)} → ${fmtClock(a.end)} · ${fmtDur((a.end ?? a.start) - a.start)}</b></div>
+    <div class="r"><span>Tokens</span><b>${fmtTok(a.tokens.total)}</b></div>
+    <div class="r"><span>Tool calls</span><b>${Object.values(a.tools).reduce((s, x) => s + x, 0)}</b></div>
+    ${a.write_count ? `<div class="r"><span>Files written</span><b>${a.writes.length}</b></div>` : ""}`;
+  tip.classList.add("show");
+  moveTip(ev);
+}
+function moveTip(ev) {
+  const pad = 16, r = tip.getBoundingClientRect();
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - pad;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.classList.remove("show");
+
+/* sky */
+const C = 500;
+const sky = $("#sky");
+let skyNodes = [];
+function drawSky() {
+  G.geo = null;
+  sky.innerHTML = "";
+  warp = buildWarp(S.start, S.end, agents, warpOn);
+  const defs = el("defs", {}, sky);
+  const glow = el("filter", { id: "glow", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
+  el("feGaussianBlur", { stdDeviation: "3.2", result: "b" }, glow);
+  const m = el("feMerge", {}, glow); el("feMergeNode", { in: "b" }, m); el("feMergeNode", { in: "SourceGraphic" }, m);
+  const core = el("radialGradient", { id: "core" }, defs);
+  el("stop", { offset: "0", "stop-color": "#fff8e6" }, core);
+  el("stop", { offset: ".35", "stop-color": "#f3d48a", "stop-opacity": ".85" }, core);
+  el("stop", { offset: "1", "stop-color": "#f3d48a", "stop-opacity": "0" }, core);
+  const halo = el("radialGradient", { id: "halo" }, defs);
+  el("stop", { offset: "0", "stop-color": "#3a4a8a", "stop-opacity": ".35" }, halo);
+  el("stop", { offset: "1", "stop-color": "#3a4a8a", "stop-opacity": "0" }, halo);
+
+  const depths = [...new Set(agents.map((a) => a.depth))].sort((x, y) => x - y);
+  const lanesAt = {}; for (const a of agents) lanesAt[a.depth] = Math.max(lanesAt[a.depth] ?? 0, a.lane + 1);
+  let offset = 0; const base = {};
+  for (const d of depths) { base[d] = offset; offset += lanesAt[d] + (d === depths[depths.length - 1] ? 0 : 0.8); }
+  const totalLanes = Math.max(offset, 1);
+  const R0 = 128, RMAX = 430;
+  const gap = totalLanes > 1 ? Math.min(34, (RMAX - R0) / (totalLanes - 1)) : 0;
+  const radius = (a) => R0 + (base[a.depth] + a.lane) * gap;
+  const outer = R0 + (totalLanes - 1) * gap + 28;
+  const ang = (t) => -Math.PI / 2 + warp.f(t) * Math.PI * 2 * 0.985;
+  const pol = (r, a) => [C + r * Math.cos(a), C + r * Math.sin(a)];
+
+  el("circle", { cx: C, cy: C, r: outer + 40, fill: "url(#halo)" }, sky);
+  const rings = el("g", {}, sky);
+  for (let i = 0; i < totalLanes; i++) if (gap) el("circle", { class: "ring", cx: C, cy: C, r: R0 + i * gap }, rings);
+  el("circle", { class: "ring", cx: C, cy: C, r: outer, "stroke-opacity": ".9" }, rings);
+  // ticks: real times at evenly spaced warped positions
+  const ticks = el("g", {}, sky);
+  for (let i = 0; i <= 60; i++) {
+    const a = -Math.PI / 2 + (i / 60) * Math.PI * 2 * 0.985;
+    const big = i % 10 === 0;
+    const [x1, y1] = pol(outer, a), [x2, y2] = pol(outer + (big ? 12 : 5), a);
+    el("line", { class: "tick", x1, y1, x2, y2 }, ticks);
+  }
+  const span = S.end - S.start;
+  for (let i = 0; i <= 5; i++) {
+    const u = i / 6;
+    // invert warp numerically to label real time
+    let lo = S.start, hi = S.end;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (warp.f(mid) < u) lo = mid; else hi = mid; }
+    const a = -Math.PI / 2 + u * Math.PI * 2 * 0.985;
+    const [x, y] = pol(outer + 30, a);
+    const txt = el("text", { class: "tick-label", x, y: y + 4, "text-anchor": Math.abs(Math.cos(a)) < 0.3 ? "middle" : Math.cos(a) > 0 ? "start" : "end" }, ticks);
+    txt.textContent = i === 0 ? "start " + fmtClock(S.start) : "+" + fmtDur(lo - S.start);
+  }
+  for (const [g0, g1] of warp.gaps) {
+    const a = ang((g0 + g1) / 2);
+    const [x1, y1] = pol(R0 - 30, a), [x2, y2] = pol(outer + 2, a);
+    el("line", { class: "gap-mark", x1, y1, x2, y2 }, ticks);
+    const [lx, ly] = pol(outer + 52, a);
+    const t = el("text", { class: "gap-label", x: lx, y: ly, "text-anchor": "middle" }, ticks);
+    t.textContent = `${fmtDur(g1 - g0)}, no subagents`;
+  }
+
+  // core
+  el("circle", { cx: C, cy: C, r: 70, fill: "url(#core)", opacity: ".55" }, sky);
+  const star = el("path", { d: "M0-26L5-5L26 0L5 5L0 26L-5 5L-26 0L-5-5Z", fill: "#fff8e6", transform: `translate(${C} ${C})`, filter: "url(#glow)" }, sky);
+  el("text", { class: "core-label", x: C, y: C + 50 }, sky).textContent = "Main thread";
+  el("text", { class: "core-sub", x: C, y: C + 67 }, sky).textContent = `${fmtTok(S.tokens.total)} tokens`;
+  star.style.cursor = "pointer";
+  star.addEventListener("click", () => select(null));
+
+  const layer = el("g", { id: "agents" }, sky);
+  const labelJobs = [];
+  skyNodes = agents.filter((a) => !hidden.has(a.slot)).map((a) => {
+    const g = el("g", { class: "agent", "data-id": a.id }, layer);
+    const r = radius(a), a0 = ang(a.start), a1 = Math.max(ang(a.end ?? a.start), a0 + 0.025);
+    const [x0, y0] = pol(r, a0), [x1, y1] = pol(r, a1);
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    const d = `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${large} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    const parent = a.parent === "main" ? null : byId[a.parent];
+    let px = C, py = C;
+    if (parent) { [px, py] = pol(radius(parent), ang(a.start)); }
+    const thread = el("line", { class: "thread", x1: px, y1: py, x2: x0, y2: y0, stroke: hex[a.slot] }, g);
+    const arc = el("path", { class: "arc", d, stroke: hex[a.slot], filter: "url(#glow)", pathLength: "1", "stroke-dasharray": "1 1", "stroke-dashoffset": "0" }, g);
+    const hit = el("path", { class: "arc-hit", d }, g);
+    const ret = el("circle", { class: "ret", cx: x1, cy: y1, r: 3.4, stroke: hex[a.slot] }, g);
+    const size = Math.max(4.5, Math.min(13, 2.2 + Math.sqrt(a.tokens.total) / 90));
+    const glyph = el("path", { class: "glyph", d: glyphPath(a.slot, size), fill: hex[a.slot], "fill-rule": "evenodd", transform: `translate(${x0.toFixed(1)} ${y0.toFixed(1)})`, filter: "url(#glow)" }, g);
+    const label = el("text", { class: "agent-label" }, g);
+    label.textContent = a.description.length > 30 ? a.description.slice(0, 28) + "…" : a.description;
+    labelJobs.push({ label, r, a0, a1, size, n: label.textContent.length, x0, y0 });
+    for (const n of [hit, glyph]) {
+      n.addEventListener("mouseenter", (ev) => { light(a.id); showTip(a, ev); });
+      n.addEventListener("mousemove", moveTip);
+      n.addEventListener("mouseleave", () => { light(null); hideTip(); });
+      n.addEventListener("click", (ev) => { ev.stopPropagation(); select(a.id); });
+    }
+    return { a, g, arc, glyph, ret, thread, label, u0: warp.f(a.start), u1: warp.f(a.end ?? a.start) };
+  });
+  placeLabels(labelJobs, pol, outer);
+  const sweep = el("line", { class: "sweep", x1: C, y1: C, x2: C, y2: C - outer, id: "sweep" }, sky);
+  sweep.style.display = "none";
+  sky._outer = outer;
+  if (selected) markSelected();
+}
+/* greedy label placement: try a few anchors per agent, skip what cannot fit */
+function placeLabels(jobs, pol, outer) {
+  const boxes = [[C - 60, C - 34, C + 60, C + 76]];
+  for (const j of jobs) boxes.push([j.x0 - j.size - 2, j.y0 - j.size - 2, j.x0 + j.size + 2, j.y0 + j.size + 2]);
+  const hits = (b) => boxes.some((o) => b[0] < o[2] && o[0] < b[2] && b[1] < o[3] && o[1] < b[3]);
+  const order = [...jobs].sort((p, q) => q.size - p.size);
+  for (const j of order) {
+    const w = j.n * 5.9 + 6, hgt = 14, mid = (j.a0 + j.a1) / 2;
+    const tries = [[j.a0, j.size + 8], [j.a0, -(j.size + 8)], [mid, 11], [mid, -11], [j.a1, 10], [j.a1, -10]];
+    let placed = false;
+    for (const [a, dr] of tries) {
+      const [px, py] = pol(j.r + dr, a);
+      const right = Math.cos(a) >= 0;
+      const x = right ? px + 4 : px - 4;
+      const b = right ? [x, py - hgt / 2, x + w, py + hgt / 2] : [x - w, py - hgt / 2, x, py + hgt / 2];
+      if (hits(b)) continue;
+      boxes.push(b);
+      j.label.setAttribute("x", x.toFixed(1));
+      j.label.setAttribute("y", (py + 4).toFixed(1));
+      j.label.setAttribute("text-anchor", right ? "start" : "end");
+      placed = true;
+      break;
+    }
+    if (!placed) j.label.remove();
+  }
+}
+function light(id) {
+  sky.classList.toggle("dim", !!(id || selected));
+  for (const n of skyNodes) n.g.classList.toggle("lit", n.a.id === id || n.a.id === selected);
+}
+function markSelected() {
+  for (const n of skyNodes) n.g.classList.toggle("selected", n.a.id === selected);
+  light(null);
+}
+function setSweep(u) {
+  sweepU = u;
+  const sweep = $("#sweep");
+  const a = -Math.PI / 2 + u * Math.PI * 2 * 0.985, outer = sky._outer;
+  sweep.setAttribute("x2", C + outer * Math.cos(a)); sweep.setAttribute("y2", C + outer * Math.sin(a));
+  sweep.style.display = u >= 1 ? "none" : "";
+  for (const n of skyNodes) {
+    const on = u >= n.u0;
+    const p = n.u1 > n.u0 ? Math.min(1, Math.max(0, (u - n.u0) / (n.u1 - n.u0))) : on ? 1 : 0;
+    n.arc.setAttribute("stroke-dashoffset", String(1 - p));
+    n.glyph.style.opacity = on ? "" : "0";
+    n.thread.style.opacity = on ? "" : "0";
+    n.ret.style.opacity = p >= 1 ? "" : "0";
+    if (n.label && n.label.isConnected) n.label.style.opacity = on ? "" : "0";
+  }
+  let lo = S.start, hi = S.end;
+  for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (warp.f(mid) < u) lo = mid; else hi = mid; }
+  $("#clock").textContent = u >= 1 ? `${agents.length} subagents` : `+${fmtDur(lo - S.start)} · ${skyNodes.filter((n) => u >= n.u0 && u < n.u1).length} running`;
+}
+let raf = null;
+function replay() {
+  if (raf) cancelAnimationFrame(raf);
+  if (REDUCED) { setSweep(1); return; }
+  const dur = Math.min(12000, 5000 + agents.length * 160);
+  const t0 = performance.now();
+  const step = (t) => {
+    const u = Math.min(1, (t - t0) / dur);
+    const eased = u < 1 ? u * (2 - u) * 0.15 + u * 0.85 : 1;
+    setSweep(eased);
+    if (u < 1) raf = requestAnimationFrame(step); else raf = null;
+  };
+  raf = requestAnimationFrame(step);
+}
+$("#replay").addEventListener("click", replay);
+$("#replay3").addEventListener("click", replay);
+$("#warp").addEventListener("click", (e) => {
+  warpOn = !warpOn; e.currentTarget.setAttribute("aria-pressed", String(warpOn));
+  drawSky(); setSweep(1);
+  if ($("#view-timeline").classList.contains("active")) drawTimeline();
+});
+sky.addEventListener("click", () => select(null));
+
+/* 3D: the session as a time helix. Angle and height both follow time,
+   so one turn of the spiral is the whole session and parallel agents
+   climb side by side on their own orbits. */
+const G = { yaw: -0.55, pitch: 0.38, zoom: 0.92, vyaw: 0, vpitch: 0, auto: !REDUCED, drag: null, hover: null,
+            running: false, geo: null, dust: [], pick: [], fly: null, last: 0 };
+const HEIGHT = 1.45, PERSPECTIVE = 3.4;
+(function seedDust() {
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 420; i++) {
+    const u = rnd() * 2 - 1, th = rnd() * Math.PI * 2, rr = 2.2 + rnd() * 2.6, q = Math.sqrt(1 - u * u);
+    G.dust.push({ p: [rr * q * Math.cos(th), rr * q * Math.sin(th), rr * u], a: 0.25 + rnd() * 0.55, r: 0.6 + rnd() * 1.3 });
+  }
+})();
+const helixPt = (r, u) => { const ang = -Math.PI / 2 + u * Math.PI * 2 * 0.985; return [r * Math.cos(ang), r * Math.sin(ang), (u - 0.5) * HEIGHT]; };
+function galaxyGeometry() {
+  const list = agents.filter((a) => !hidden.has(a.slot));
+  const depths = [...new Set(agents.map((a) => a.depth))].sort((x, y) => x - y);
+  const lanesAt = {}; for (const a of agents) lanesAt[a.depth] = Math.max(lanesAt[a.depth] ?? 0, a.lane + 1);
+  let off = 0; const base = {};
+  for (const d of depths) { base[d] = off; off += lanesAt[d] + 0.8; }
+  const total = Math.max(off - 0.8, 1);
+  const radius = (a) => total <= 1 ? 0.62 : 0.34 + ((base[a.depth] + a.lane) / (total - 1)) * 0.66;
+  const items = list.map((a) => {
+    const u0 = warp.f(a.start), u1 = Math.max(warp.f(a.end ?? a.start), u0 + 0.004), r = radius(a);
+    const n = Math.max(6, Math.ceil((u1 - u0) * 260));
+    const pts = Array.from({ length: n + 1 }, (_, i) => helixPt(r, u0 + ((u1 - u0) * i) / n));
+    return { a, r, u0, u1, pts, size: Math.max(3, Math.min(9, 1.6 + Math.sqrt(a.tokens.total) / 130)) };
+  });
+  const byA = Object.fromEntries(items.map((it) => [it.a.id, it]));
+  for (const it of items) {
+    const par = it.a.parent === "main" ? null : byA[it.a.parent];
+    it.from = par ? helixPt(par.r, it.u0) : [0, 0, (it.u0 - 0.5) * HEIGHT];
+  }
+  return items;
+}
+function project(p, W, H) {
+  const [x, y, z] = p, cy = Math.cos(G.yaw), sy = Math.sin(G.yaw), cp = Math.cos(G.pitch), sp = Math.sin(G.pitch);
+  const x1 = x * cy - y * sy, y1 = x * sy + y * cy;
+  const y2 = y1 * cp - z * sp, z2 = y1 * sp + z * cp;
+  const s = PERSPECTIVE / (PERSPECTIVE + y2);
+  const k = Math.min(W, H) * 0.36 * G.zoom * s;
+  return [W / 2 + x1 * k, H / 2 - z2 * k + H * 0.02, y2, s];
+}
+function drawGalaxy() {
+  const cv = $("#galaxy"), ctx = cv.getContext("2d");
+  const dpr = Math.min(devicePixelRatio || 1, 2), W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  if (!G.geo) G.geo = galaxyGeometry();
+  const P = (q) => project(q, W, H);
+  // parallax dust
+  ctx.fillStyle = "#cdd6ff";
+  for (const d of G.dust) {
+    const [x, y, , s] = P(d.p);
+    if (s <= 0.2 || x < -5 || y < -5 || x > W + 5 || y > H + 5) continue;
+    ctx.globalAlpha = d.a * Math.min(1, s * 0.9);
+    const r = d.r * s; ctx.fillRect(x - r / 2, y - r / 2, r, r);
+  }
+  ctx.globalAlpha = 1;
+  // time levels: a faint disc every sixth of the session, labelled where the clock path crosses it
+  ctx.font = "11px " + getComputedStyle(document.body).fontFamily;
+  for (let i = 0; i <= 6; i++) {
+    const u = i / 6, z = (u - 0.5) * HEIGHT;
+    ctx.beginPath();
+    for (let k = 0; k <= 72; k++) { const a = (k / 72) * Math.PI * 2; const [x, y] = P([1.08 * Math.cos(a), 1.08 * Math.sin(a), z]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = i === 0 ? "rgba(160,176,230,.22)" : "rgba(160,176,230,.08)"; ctx.lineWidth = 1; ctx.stroke();
+    let lo = S.start, hi = S.end;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (warp.f(mid) < u) lo = mid; else hi = mid; }
+    const [lx, ly] = P(helixPt(1.2, u));
+    ctx.fillStyle = "rgba(163,171,198,.75)"; ctx.textAlign = "center";
+    ctx.fillText(i === 0 ? "start " + fmtClock(S.start) : "+" + fmtDur(lo - S.start), lx, ly + 4);
+  }
+  // the clock path itself
+  ctx.beginPath();
+  for (let k = 0; k <= 240; k++) { const [x, y] = P(helixPt(1.08, k / 240)); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.strokeStyle = "rgba(243,212,138,.16)"; ctx.setLineDash([2, 5]); ctx.stroke(); ctx.setLineDash([]);
+  // the main thread: a spine of light through the middle
+  const [bx, by] = P([0, 0, -HEIGHT / 2]), [tx, ty] = P([0, 0, HEIGHT / 2]);
+  const sg = ctx.createLinearGradient(bx, by, tx, ty);
+  sg.addColorStop(0, "rgba(243,212,138,.15)"); sg.addColorStop(1, "rgba(255,248,230,.9)");
+  ctx.strokeStyle = sg; ctx.lineWidth = 2.2; ctx.shadowColor = "#f3d48a"; ctx.shadowBlur = 14;
+  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke(); ctx.shadowBlur = 0;
+  const su = Math.min(sweepU, 1);
+  const [cx, cy] = P([0, 0, (su - 0.5) * HEIGHT]);
+  const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 34);
+  cg.addColorStop(0, "rgba(255,248,230,.95)"); cg.addColorStop(0.3, "rgba(243,212,138,.45)"); cg.addColorStop(1, "rgba(243,212,138,0)");
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(cx, cy, 34, 0, 7); ctx.fill();
+  // agents, additively blended so overlaps glow
+  const focus = G.hover || selected;
+  G.pick = [];
+  ctx.globalCompositeOperation = "lighter";
+  const order = [...G.geo].sort((p1, p2) => P(p2.pts[0])[2] - P(p1.pts[0])[2]);
+  for (const it of order) {
+    if (sweepU < it.u0) continue;
+    const prog = it.u1 > it.u0 ? Math.min(1, (sweepU - it.u0) / (it.u1 - it.u0)) : 1;
+    const dim = focus && focus !== it.a.id;
+    const col = hex[it.a.slot], alpha = dim ? 0.14 : 1;
+    const pp = it.pts.map(P), last = Math.max(1, Math.round(prog * (pp.length - 1)));
+    const [fx, fy] = P(it.from);
+    ctx.globalAlpha = alpha * 0.35; ctx.strokeStyle = col; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(pp[0][0], pp[0][1]); ctx.stroke();
+    ctx.globalAlpha = alpha; ctx.lineWidth = (it.a.id === selected ? 4.2 : 2.6) * pp[0][3];
+    ctx.shadowColor = col; ctx.shadowBlur = dim ? 0 : 12; ctx.lineCap = "round";
+    ctx.beginPath(); pp.slice(0, last + 1).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+    ctx.shadowBlur = 0;
+    const [sx, sy, , ss] = pp[0], rad = it.size * ss * (it.a.id === focus ? 1.5 : 1);
+    const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 3.2);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.22, col); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, rad * 3.2, 0, 7); ctx.fill();
+    if (prog >= 1) {
+      const [ex, ey, , es] = pp[pp.length - 1];
+      ctx.globalAlpha = alpha * 0.9; ctx.lineWidth = 1.4; ctx.strokeStyle = col;
+      ctx.beginPath(); ctx.arc(ex, ey, 3.2 * es, 0, 7); ctx.stroke();
+    }
+    G.pick.push({ it, pts: pp.slice(0, last + 1).filter((_, i) => i % 2 === 0).concat([pp[0]]) });
+  }
+  ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1;
+  // the sweep: a gold disc rising with time during replay
+  if (sweepU < 1) {
+    const z = (sweepU - 0.5) * HEIGHT;
+    ctx.beginPath();
+    for (let k = 0; k <= 72; k++) { const a = (k / 72) * Math.PI * 2; const [x, y] = P([1.08 * Math.cos(a), 1.08 * Math.sin(a), z]); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.strokeStyle = "rgba(243,212,138,.55)"; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = "rgba(243,212,138,.04)"; ctx.fill();
+  }
+  // labels: the focused agent always; every agent when there are few
+  const labelled = G.geo.filter((it) => sweepU >= it.u0 && (it.a.id === focus || (!focus && G.geo.length <= 14)));
+  ctx.font = "12px " + getComputedStyle(document.body).fontFamily; ctx.textAlign = "left";
+  const placed = [];
+  labelled.sort((p1, p2) => (p2.a.id === focus) - (p1.a.id === focus) || P(p1.pts[0])[2] - P(p2.pts[0])[2]);
+  for (const it of labelled) {
+    const [sx, sy, , ss] = P(it.pts[0]);
+    const text = it.a.description.length > 34 ? it.a.description.slice(0, 33) + "…" : it.a.description;
+    const bx = sx + 10 * ss + 4, bw = ctx.measureText(text).width, box = [bx, sy - 9, bx + bw, sy + 7];
+    if (placed.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) continue;
+    placed.push(box);
+    ctx.lineWidth = 4; ctx.strokeStyle = "rgba(11,14,26,.9)"; ctx.lineJoin = "round";
+    ctx.strokeText(text, sx + 10 * ss + 4, sy + 4);
+    ctx.fillStyle = it.a.id === focus ? "#eef1fb" : "rgba(214,220,240,.8)"; ctx.fillText(text, sx + 10 * ss + 4, sy + 4);
+  }
+  ctx.textAlign = "center"; ctx.font = "500 14px " + getComputedStyle(document.body).getPropertyValue("--serif");
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(11,14,26,.9)"; ctx.strokeText("Main thread", tx, ty - 16);
+  ctx.fillStyle = "#eef1fb"; ctx.fillText("Main thread", tx, ty - 16);
+}
+function galaxyLoop(t) {
+  if (!G.running) return;
+  const dt = Math.min(50, t - (G.last || t)); G.last = t;
+  if (G.fly) {
+    const k = 1 - Math.pow(0.0025, dt / 1000);
+    G.yaw += (G.fly.yaw - G.yaw) * k; G.pitch += (G.fly.pitch - G.pitch) * k;
+    if (Math.abs(G.fly.yaw - G.yaw) < 0.002 && Math.abs(G.fly.pitch - G.pitch) < 0.002) G.fly = null;
+  } else if (!G.drag) {
+    if (Math.abs(G.vyaw) > 1e-4 || Math.abs(G.vpitch) > 1e-4) {
+      G.yaw += G.vyaw; G.pitch = Math.max(-1.25, Math.min(1.45, G.pitch + G.vpitch));
+      G.vyaw *= 0.94; G.vpitch *= 0.94;
+    } else if (G.auto) G.yaw += 0.00012 * dt;
+  }
+  drawGalaxy();
+  requestAnimationFrame(galaxyLoop);
+}
+function startGalaxy() {
+  if (G.running) return;
+  G.running = true; G.last = 0;
+  requestAnimationFrame(galaxyLoop);
+}
+function flyTo(id) {
+  const it = (G.geo || []).find((x) => x.a.id === id);
+  if (!it) return;
+  const [x, y] = it.pts[0], phi = Math.atan2(y, x);
+  let target = -Math.PI / 2 - phi;
+  while (target - G.yaw > Math.PI) target -= Math.PI * 2;
+  while (G.yaw - target > Math.PI) target += Math.PI * 2;
+  G.fly = { yaw: target, pitch: 0.3 }; G.vyaw = G.vpitch = 0;
+  setAuto(false);
+}
+function setAuto(on) { G.auto = on; $("#spin").setAttribute("aria-pressed", String(on)); }
+function pickAt(mx, my) {
+  let best = null, bestD = 14 * 14;
+  for (const { it, pts } of G.pick) for (const [x, y] of pts) {
+    const d = (x - mx) ** 2 + (y - my) ** 2;
+    if (d < bestD) { bestD = d; best = it.a; }
+  }
+  return best;
+}
+(function wireGalaxy() {
+  const cv = $("#galaxy");
+  cv.addEventListener("pointerdown", (e) => {
+    G.drag = { x: e.clientX, y: e.clientY, moved: 0 }; G.fly = null; G.vyaw = G.vpitch = 0;
+    cv.setPointerCapture(e.pointerId); cv.classList.add("grabbing"); hideTip();
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const r = cv.getBoundingClientRect();
+    if (G.drag) {
+      const dx = e.clientX - G.drag.x, dy = e.clientY - G.drag.y;
+      G.drag.x = e.clientX; G.drag.y = e.clientY; G.drag.moved += Math.abs(dx) + Math.abs(dy);
+      G.vyaw = dx * 0.006; G.vpitch = dy * 0.005;
+      G.yaw += G.vyaw; G.pitch = Math.max(-1.25, Math.min(1.45, G.pitch + G.vpitch));
+      if (G.drag.moved > 4) setAuto(false);
+      return;
+    }
+    const a = pickAt(e.clientX - r.left, e.clientY - r.top);
+    G.hover = a ? a.id : null;
+    cv.classList.toggle("pointing", !!a);
+    a ? showTip(a, e) : hideTip();
+  });
+  const end = (e) => {
+    if (!G.drag) return;
+    const click = G.drag.moved < 5;
+    G.drag = null; cv.classList.remove("grabbing");
+    if (click) {
+      G.vyaw = G.vpitch = 0;
+      const r = cv.getBoundingClientRect(), a = pickAt(e.clientX - r.left, e.clientY - r.top);
+      select(a ? a.id : null);
+    }
+  };
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
+  cv.addEventListener("pointerleave", () => { G.hover = null; hideTip(); });
+  cv.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    G.zoom = Math.max(0.45, Math.min(3.2, G.zoom * Math.exp(-e.deltaY * 0.0012)));
+  }, { passive: false });
+  const reset = () => { G.fly = { yaw: -0.55, pitch: 0.38 }; G.zoom = 0.92; };
+  cv.addEventListener("dblclick", reset);
+  $("#reset3").addEventListener("click", reset);
+  $("#spin").addEventListener("click", () => setAuto(!G.auto));
+  if (REDUCED) setAuto(false);
+})();
+
+/* timeline */
+function drawTimeline() {
+  const box = $("#timeline");
+  box.innerHTML = "";
+  const width = Math.max(760, box.clientWidth - 56);
+  const labelW = 250, right = 30, top = 34, rowH = 30;
+  const list = agents.filter((a) => !hidden.has(a.slot));
+  const height = top + list.length * rowH + 30;
+  const svg = el("svg", { width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": "Subagent timeline" }, box);
+  const x = (t) => labelW + warp.f(t) * (width - labelW - right);
+  for (let i = 0; i <= 6; i++) {
+    const u = i / 6;
+    let lo = S.start, hi = S.end;
+    for (let k = 0; k < 40; k++) { const mid = (lo + hi) / 2; if (warp.f(mid) < u) lo = mid; else hi = mid; }
+    const gx = labelW + u * (width - labelW - right);
+    el("line", { class: "grid", x1: gx, y1: top - 8, x2: gx, y2: height - 24 }, svg);
+    const t = el("text", { class: "axis", x: gx, y: top - 16, "text-anchor": i === 0 ? "start" : i === 6 ? "end" : "middle" }, svg);
+    t.textContent = i === 0 ? fmtClock(S.start) : "+" + fmtDur(lo - S.start);
+  }
+  for (const [g0, g1] of warp.gaps) {
+    const gx = x((g0 + g1) / 2);
+    el("line", { class: "gap-mark", x1: gx, y1: top - 4, x2: gx, y2: height - 24 }, svg);
+    const t = el("text", { class: "gap-label", x: gx, y: height - 8, "text-anchor": "middle" }, svg);
+    t.textContent = `${fmtDur(g1 - g0)}, no subagents`;
+  }
+  const clashPaths = new Set();
+  const clashCheck = R.checks.find((c) => c.key === "single-writer");
+  if (clashCheck) for (const line of clashCheck.evidence) clashPaths.add(line.split(": written by")[0]);
+  list.forEach((a, i) => {
+    const y = top + i * rowH;
+    const g = el("g", { class: "row" + (a.id === selected ? " selected" : ""), "data-id": a.id }, svg);
+    const bg = el("rect", { class: "row-bg", x: 0, y, width, height: rowH, rx: 6 }, g);
+    const gl = el("g", { transform: `translate(14 ${y + rowH / 2})` }, g);
+    el("path", { d: glyphPath(a.slot, 5), fill: hex[a.slot], "fill-rule": "evenodd" }, gl);
+    const lab = el("text", { class: "row-label", x: 30, y: y + rowH / 2 + 4 }, g);
+    lab.textContent = a.description.length > 30 ? a.description.slice(0, 29) + "…" : a.description;
+    const x0 = x(a.start), x1 = Math.max(x(a.end ?? a.start), x0 + 4);
+    el("rect", { x: x0, y: y + 9, width: x1 - x0, height: rowH - 18, rx: 4, fill: hex[a.slot] }, g);
+    const sub = el("text", { class: "row-sub", x: x1 + 8, y: y + rowH / 2 + 4 }, g);
+    sub.textContent = `${fmtDur((a.end ?? a.start) - a.start)} · ${fmtTok(a.tokens.total)}`;
+    if (x1 + 8 + 110 > width) { sub.setAttribute("x", x0 - 8); sub.setAttribute("text-anchor", "end"); }
+    if (a.writes.some((p) => clashPaths.has(p))) {
+      el("circle", { class: "clash", cx: x1 - 5, cy: y + rowH / 2, r: 4 }, g);
+    }
+    bg.addEventListener("mouseenter", (ev) => showTip(a, ev));
+    bg.addEventListener("mousemove", moveTip);
+    bg.addEventListener("mouseleave", hideTip);
+    bg.addEventListener("click", () => { select(a.id); drawTimeline(); });
+  });
+  if (!list.length) box.innerHTML = '<div class="empty">No subagents to show.</div>';
+}
+
+/* report */
+const ICON = {
+  pass: '<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg viewBox="0 0 16 16"><path d="M8 2.5v7M8 12.6v.4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  fail: '<svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  skip: '<svg viewBox="0 0 16 16"><path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+};
+const LABEL = { pass: "Pass", warn: "Look", fail: "Fail", skip: "N/A" };
+function drawReport() {
+  const box = $("#report");
+  const counts = { pass: 0, warn: 0, fail: 0, skip: 0 };
+  R.checks.forEach((c) => counts[c.status]++);
+  const verdict = R.score == null ? "Not enough delegation to grade." : R.score >= 0.85 ? "Well-run delegation." : R.score >= 0.6 ? "Solid, with things worth a look." : "The split of work needs attention.";
+  box.innerHTML = `<div class="score-head">${ringSvg(R.score, 110, R.grade, "big")}<div><h2>${esc(verdict)}</h2>
+    <p>${counts.pass} pass · ${counts.warn} worth a look · ${counts.fail} fail · ${counts.skip} not applicable. Score ${pct} of the checks that apply.</p></div></div>`;
+  const order = { fail: 0, warn: 1, pass: 2, skip: 3 };
+  for (const c of [...R.checks].sort((a, b) => order[a.status] - order[b.status])) {
+    const card = h("div", { class: "check" });
+    card.innerHTML = `<div class="check-top"><span class="badge ${c.status}">${ICON[c.status]}${LABEL[c.status]}</span>
+      <div><h4>${esc(c.title)}</h4><p class="sum">${esc(c.summary)}</p><p class="why">${esc(c.why)}</p></div></div>`;
+    if (c.evidence.length) {
+      const det = h("details");
+      det.innerHTML = `<summary>Evidence (${c.evidence.length})</summary><ul>${c.evidence.map((e) => `<li>${esc(e)}</li>`).join("")}</ul>`;
+      card.appendChild(det);
+    }
+    box.appendChild(card);
+  }
+  box.insertAdjacentHTML("beforeend", '<p class="disclaimer">These checks read how the work was split, not whether the work is right. Each one is a heuristic over the transcript, so read its evidence before you trust or dismiss it.</p>');
+}
+
+/* panel */
+function panelSession() {
+  const p = $("#panel");
+  const slots = {};
+  for (const a of agents) slots[a.slot] = (slots[a.slot] || 0) + 1;
+  const tools = Object.entries(S.tools).slice(0, 8);
+  const maxT = Math.max(1, ...tools.map((t) => t[1]));
+  const sub = agents.reduce((s, a) => s + a.tokens.total, 0);
+  p.innerHTML = `<h2>Session</h2>
+    <dl class="kv"><dt>Started</dt><dd>${fmtDate(S.start)} ${fmtClock(S.start)}</dd>
+    <dt>Ended</dt><dd>${fmtClock(S.end)}</dd><dt>Duration</dt><dd>${fmtDur(S.duration)}</dd>
+    <dt>Subagents</dt><dd>${S.agent_count}, up to ${R.peak} at once</dd>
+    <dt>Tokens</dt><dd>${fmtTok(S.tokens.total)} main · ${fmtTok(sub)} subagents</dd>
+    ${S.project ? `<dt>Project</dt><dd>${esc(S.project)}</dd>` : ""}</dl>
+    <h3>Agent types</h3><div class="legend" id="legend"></div>
+    <h3>Main thread tools</h3><div class="bars">${tools.map(([n, v]) => `<div class="bar"><span title="${esc(n)}">${esc(n)}</span><span class="track"><span class="fill" style="width:${(v / maxT) * 100}%"></span></span><span>${v}</span></div>`).join("") || '<span class="hint">None recorded.</span>'}</div>
+    <p class="hint">Time runs clockwise from the top. Each arc is one subagent, from dispatch (shape) to return (ring); its orbit keeps it clear of agents running at the same time. Star size follows tokens.<br><br>Click an arc for its brief and return. <kbd>Space</kbd> replays, <kbd>←</kbd> <kbd>→</kbd> step through agents, <kbd>Esc</kbd> clears. In <b>3D</b>, drag to orbit and scroll to zoom; clicking a star flies the camera to it.</p>`;
+  const lg = $("#legend");
+  for (const slot of Object.keys(slots).map(Number).sort()) {
+    const b = h("button", { "aria-pressed": String(!hidden.has(slot)) });
+    const names = [...new Set(agents.filter((a) => a.slot === slot).map((a) => a.type))].join(", ");
+    b.innerHTML = `${glyphSvg(slot, 16)}<span>${esc(names)}</span><span class="n">${slots[slot]}</span>`;
+    b.addEventListener("click", () => {
+      hidden.has(slot) ? hidden.delete(slot) : hidden.add(slot);
+      drawSky(); setSweep(1); panelSession();
+      if ($("#view-timeline").classList.contains("active")) drawTimeline();
+    });
+    lg.appendChild(b);
+  }
+}
+function panelAgent(a) {
+  const p = $("#panel");
+  const tools = Object.entries(a.tools);
+  const maxT = Math.max(1, ...tools.map((t) => t[1]));
+  const tk = a.tokens, tt = Math.max(1, tk.total);
+  const parts = [["Input", tk.input, "#9887ef"], ["Cache read", tk.cache_read, "#338ced"], ["Cache write", tk.cache_write, "#00a888"], ["Output", tk.output, "#d28e05"]];
+  const parent = a.parent === "main" ? "Main thread" : (byId[a.parent]?.description ?? a.parent);
+  p.innerHTML = `<span class="typechip">${glyphSvg(a.slot)}${esc(a.type)}${a.background ? " · background" : ""}</span>
+    <h2>${esc(a.description)}</h2>
+    <dl class="kv"><dt>Model</dt><dd>${esc(a.model || "–")}</dd>
+    <dt>Spawned by</dt><dd>${esc(parent)}</dd>
+    <dt>Ran</dt><dd>${fmtClock(a.start)} → ${fmtClock(a.end)} (${fmtDur((a.end ?? a.start) - a.start)})</dd>
+    <dt>Turns</dt><dd>${a.turns}${a.errors ? ` · ${a.errors} tool error${a.errors > 1 ? "s" : ""}` : ""}</dd>
+    <dt>Status</dt><dd>${a.finished === false ? "Did not finish" : a.result_chars ? "Returned" : "No return recorded"}</dd></dl>
+    <h3>Tokens · ${fmtTok(tk.total)}</h3>
+    <div class="stack">${parts.filter((x) => x[1]).map(([n, v, c]) => `<i title="${n}" style="width:${(v / tt) * 100}%;background:${c}"></i>`).join("")}</div>
+    <div class="stack-legend">${parts.map(([n, v, c]) => `<span><span class="dot" style="background:${c}"></span>${n} <b>${fmtTok(v)}</b></span>`).join("")}</div>
+    <h3>Tools</h3><div class="bars">${tools.slice(0, 10).map(([n, v]) => `<div class="bar"><span title="${esc(n)}">${esc(n)}</span><span class="track"><span class="fill" style="width:${(v / maxT) * 100}%;background:${hex[a.slot]}"></span></span><span>${v}</span></div>`).join("") || '<span class="hint">No tool calls.</span>'}</div>
+    ${a.writes.length ? `<h3>Files written · ${a.writes.length}</h3><ul class="files">${a.writes.slice(0, 30).map((f) => `<li title="${esc(f)}"><bdi>${esc(f)}</bdi></li>`).join("")}${a.writes.length > 30 ? `<li>… and ${a.writes.length - 30} more</li>` : ""}</ul>` : ""}
+    <h3>Brief · ${a.brief_chars.toLocaleString()} chars <button class="copy" data-k="brief">Copy</button></h3><pre class="text">${esc(a.brief) || "–"}</pre>
+    <h3>Return · ${a.result_chars.toLocaleString()} chars <button class="copy" data-k="result">Copy</button></h3><pre class="text">${esc(a.result) || "–"}</pre>`;
+  p.querySelectorAll(".copy").forEach((b) => b.addEventListener("click", () => {
+    navigator.clipboard?.writeText(a[b.dataset.k]); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1200);
+  }));
+  p.scrollTop = 0;
+}
+function select(id) {
+  selected = id;
+  if (id && G.running) flyTo(id);
+  markSelected();
+  if (id) panelAgent(byId[id]); else panelSession();
+  if ($("#view-timeline").classList.contains("active")) drawTimeline();
+}
+addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === " ") { e.preventDefault(); replay(); }
+  else if (e.key === "Escape") select(null);
+  else if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+    const vis = agents.filter((a) => !hidden.has(a.slot));
+    if (!vis.length) return;
+    const i = vis.findIndex((a) => a.id === selected);
+    const n = e.key === "ArrowRight" ? (i + 1) % vis.length : (i <= 0 ? vis.length - 1 : i - 1);
+    select(vis[n].id);
+  } else if (e.key === "1") showView("sky"); else if (e.key === "2") showView("galaxy"); else if (e.key === "3") showView("timeline"); else if (e.key === "4") showView("report");
+});
+
+if (!agents.length) {
+  $("#view-sky").innerHTML = '<div class="empty">This session spawned no subagents.</div>';
+} else {
+  drawSky();
+  const at = location.hash.match(/at=([\d.]+)/);
+  if (at) setSweep(Math.min(1, parseFloat(at[1])));
+  else { setSweep(REDUCED ? 1 : 0); setTimeout(replay, 350); }
+}
+drawReport();
+panelSession();
+const start = (location.hash.match(/timeline|report|galaxy/) || [])[0];
+const yawAt = location.hash.match(/yaw=(-?[\d.]+)/);
+if (yawAt) { G.yaw = parseFloat(yawAt[1]); setAuto(false); }
+if (start) showView(start);
+const pick = location.hash.match(/agent=([\w-]+)/);
+if (pick && byId[pick[1]]) select(pick[1]);
+})();
+</script>
+</body>
+</html>
