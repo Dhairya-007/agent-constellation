@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import __version__
 from .parse import default_root, find_sessions, load_session, resolve
+from .pricing import load_prices, money, session_cost
 from .render import session_data, write_html
 from .score import report
 
@@ -108,6 +109,47 @@ def cmd_score(args) -> int:
     return 0
 
 
+def cmd_cost(args) -> int:
+    path = resolve(args.session, args.root)
+    session = load_session(path)
+    data = session_cost(session, cache_ttl=args.cache_ttl, table=load_prices())
+
+    if args.json:
+        print(json.dumps(data, indent=2))
+        return 0
+
+    tty = sys.stdout.isatty() and not args.no_color
+    print(f"{session.title}")
+    print(f"{money(data['total'])} across {len(session.agents)} subagents\n")
+
+    print(f"  {'':<4} {'COST':>9}  {'TOKENS':>10}  AGENT")
+    print(f"  {'main':<4} {money(data['main']):>9}  {session.main.tokens.total:>10,}  the main thread")
+    for row in data["agents"][: args.limit]:
+        name = row["description"] or row["type"]
+        print(
+            f"  {'':<4} {money(row['cost']):>9}  {row['tokens']:>10,}  "
+            f"{_paint(row['type'], '36', tty)} {name[:46]}"
+        )
+    if len(data["agents"]) > args.limit:
+        rest = sum(r["cost"] for r in data["agents"][args.limit :])
+        print(f"  {'':<4} {money(rest):>9}  {'':>10}  ... {len(data['agents']) - args.limit} more")
+
+    if len(data["models"]) > 1:
+        print("\n  by model")
+        for model, row in sorted(data["models"].items(), key=lambda kv: -kv[1]["cost"]):
+            shown = money(row["cost"]) if row["priced"] else "unpriced"
+            print(f"  {'':<4} {shown:>9}  {row['tokens']:>10,}  {model}")
+
+    notes = [f"prices as of {data['as_of']}, {args.cache_ttl} cache writes"]
+    if data["estimated"]:
+        notes.append("an agent used more than one model, so its tokens were split by message count")
+    if data["unpriced"]:
+        notes.append("no price for " + ", ".join(data["unpriced"]))
+    print("\n  " + _paint("; ".join(notes), "90", tty))
+    print(_paint(f"  {data['source']}", "90", tty))
+    return 0
+
+
 def cmd_demo(args) -> int:
     from .demo import write_demo
 
@@ -163,6 +205,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--min", type=float, help="exit 2 when the score is below this percentage")
     p.add_argument("--no-color", action="store_true")
     p.set_defaults(func=cmd_score)
+
+    p = sub.add_parser("cost", help="what a session cost, per subagent and per model")
+    p.add_argument("session", nargs="?", default="latest")
+    p.add_argument("--json", action="store_true", help="print the breakdown as JSON")
+    p.add_argument("-n", "--limit", type=int, default=12, help="agents to list (default 12)")
+    p.add_argument(
+        "--cache-ttl",
+        choices=("5m", "1h"),
+        default="5m",
+        help="which cache-write rate to use; a transcript does not record it (default 5m)",
+    )
+    p.add_argument("--no-color", action="store_true")
+    p.set_defaults(func=cmd_cost)
 
     p = sub.add_parser("demo", help="draw a made-up session, to see what the viewer does")
     p.add_argument("-o", "--out")
