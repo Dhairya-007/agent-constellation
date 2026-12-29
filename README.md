@@ -4,17 +4,17 @@
 
 **Your coding agent just ran eleven subagents. What did they actually do?**
 
-Agent Constellation turns a Claude Code session into a night sky you can fly through, in 2D or 3D. Every subagent is a star on its own orbit. Its arc runs from the moment it was dispatched to the moment it returned. Underneath is a graded report on how well the work was split.
+Agent Constellation is a local app for your Claude Code sessions. Every subagent becomes a star: on a 2D sky, in a 3D tower of light you can fly around, and on a timeline. A graded report shows how well the work was split.
 
 [![CI](https://github.com/Dhairya-007/agent-constellation/actions/workflows/ci.yml/badge.svg)](https://github.com/Dhairya-007/agent-constellation/actions/workflows/ci.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-338ced)
-![Zero dependencies](https://img.shields.io/badge/dependencies-0-0aac23)
-![Runs offline](https://img.shields.io/badge/network-none-9887ef)
-[![License: MIT](https://img.shields.io/badge/license-MIT-f3d48a)](LICENSE)
+![No Python dependencies](https://img.shields.io/badge/python%20deps-0-0aac23)
+![Runs offline](https://img.shields.io/badge/network-localhost%20only-9887ef)
+[![License: MIT](https://img.shields.io/badge/license-MIT-5e6ad2)](LICENSE)
 
 [**Live demo**](https://dhairya-007.github.io/agent-constellation/) · [Install](#install) · [The delegation report](#the-delegation-report) · [Privacy](#privacy)
 
-<img src="docs/img/replay.gif" width="560" alt="A replay: a gold hand sweeps clockwise and subagent arcs light up as they are dispatched, three explorers in parallel, a planner, three writers side by side, then a reviewer after a long gap">
+<img src="docs/img/sky.png" alt="The Agent Constellation app: a sidebar of sessions with grades, a header with duration, subagent count, peak parallelism and tokens, the 2D sky in the middle and a session overview on the right">
 
 </div>
 
@@ -32,62 +32,43 @@ The transcripts are already on your disk. Agent Constellation reads them and sho
 - **What** each one was told, what it did, what it wrote and what it said back
 - **How well** the work was split, as eight checks with the evidence for each
 
-One command, no install beyond Python, and nothing leaves your machine.
-
 ## Install
 
 ```bash
 pipx install git+https://github.com/Dhairya-007/agent-constellation
+constellation
 ```
 
-or run it without installing:
+That opens the app in your browser. It lists every session that used subagents, newest first, and keeps refreshing a session while Claude Code is still writing it. No Node, no build step and no Python packages: the app ships prebuilt inside the package.
 
-```bash
-uvx --from git+https://github.com/Dhairya-007/agent-constellation constellation
-```
+No sessions yet? The app offers an invented one to look around. You can also try the [live demo](https://dhairya-007.github.io/agent-constellation/).
 
-Then:
+## The app
 
-```bash
-constellation            # opens your latest session that used subagents
-constellation demo       # opens a made-up session, if you have none yet
-```
+| | |
+|---|---|
+| **Sidebar** | Every session with its grade, agent count and tokens. A green dot marks a live session. Search, or press <kbd>⌘K</kbd> to jump. |
+| **Sky** | Time runs clockwise. Each subagent is an arc from dispatch to return. Parallel agents get their own orbits, and long idle stretches are squeezed. |
+| **3D** | A tower of light rendered in WebGL with bloom. Drag to orbit, scroll to zoom, right-drag to pan. Click a star and the camera flies to it. |
+| **Timeline** | The same agents as rows. A red dot marks two writers on one file at the same time. |
+| **Report** | Eight checks, worst first, each with its evidence. |
+| **Inspector** | Any agent's brief and return, token breakdown, tool calls and the files it wrote. |
 
-## Four views of one session
+<kbd>1</kbd>–<kbd>4</kbd> switch views, <kbd>Space</kbd> replays the session, <kbd>←</kbd> <kbd>→</kbd> step through agents, <kbd>Esc</kbd> clears.
 
-### Sky
+<table>
+<tr>
+<td width="50%"><img src="docs/img/replay.gif" alt="A replay in the sky view: a sweep moves clockwise and lights up each subagent arc as it is dispatched"></td>
+<td width="50%"><img src="docs/img/galaxy.gif" alt="The 3D view orbiting slowly: subagent arcs spiral up a glowing spine, the parallel writers climbing side by side"></td>
+</tr>
+<tr><td align="center">Replay</td><td align="center">3D</td></tr>
+</table>
 
-Time runs clockwise from the top.
-- **Arcs:** each arc is one subagent, from its dispatch (the shape) to its return (the ring).
-- **Orbits:** agents that overlap in time get separate orbits, so parallel work fans out and serial work stays on one ring.
-- **Nesting:** a subagent spawned by another subagent orbits further out, tied to its parent.
-- **Idle time:** long stretches with no subagents are squeezed, so the busy parts get the room. One click turns this off.
+<img src="docs/img/agent.png" alt="One writer selected: the other agents fade, and the inspector shows its model, timing, tokens, tools, the three files it wrote and its brief">
 
-Click any star to read its brief and its return.
+<img src="docs/img/timeline.png" alt="The timeline: eleven rows, two overlapping writers marked with red dots, and the review agent selected">
 
-<img src="docs/img/agent.png" alt="The sky view with one writer selected; the side panel shows its model, timing, token breakdown, tool calls, the three files it wrote, and its full brief">
-
-### 3D
-
-The same session as a tower of light you can fly around. Time spirals upward: one full turn is the whole session. The main thread is the spine, and each subagent climbs its own orbit beside the others that ran with it. A replay raises a gold disc through the tower and lights each agent as it starts.
-
-- **Drag** to orbit, with inertia. **Scroll** to zoom. **Double-click** to reset.
-- **Hover** a star to see what it did. **Click** it and the camera flies round to face it while the rest fade back.
-- It's plain canvas: no WebGL library and no dependency. It turns slowly on its own until you touch it, and stays still under reduced motion.
-
-<img src="docs/img/galaxy.gif" width="480" alt="The 3D view turning slowly: a vertical gold spine with subagent arcs spiralling up around it, three parallel writers climbing side by side, a reviewer and a fix-up near the top">
-
-### Timeline
-
-The same agents as rows, with durations and token counts. A red dot marks a writer that shared a file with another writer running at the same time.
-
-<img src="docs/img/timeline.png" alt="A Gantt-style timeline of eleven subagents; the review agent is selected and its brief and return show in the side panel">
-
-### Delegation report
-
-Eight checks, sorted worst first. Each one says what it found and why it matters, and lists the evidence.
-
-<img src="docs/img/report.png" alt="The delegation report: grade B, one fail for two writers on one file, two checks worth a look, and five passes">
+<img src="docs/img/report.png" alt="The delegation report: grade B with one fail, two checks worth a look and five passes">
 
 ## The delegation report
 
@@ -127,9 +108,10 @@ Add passkey sign-in to Lumen. Keep password login working, store credentials...
 
 | Command | What it does |
 |---|---|
-| `constellation` | Same as `constellation view latest` |
+| `constellation` | Opens the app (same as `constellation serve`) |
+| `constellation serve --port 7477 --no-open` | Starts the app on a fixed port without opening a browser |
 | `constellation list` | Sessions that used subagents, newest first, with their grades |
-| `constellation view [SESSION]` | Writes the interactive page and opens it. `SESSION` is `latest`, an id prefix such as `5e55a0de`, or a path to a `.jsonl` file |
+| `constellation view [SESSION]` | Exports one session as a single self-contained HTML file. `SESSION` is `latest`, an id prefix such as `5e55a0de`, or a path to a `.jsonl` file |
 | `constellation view -o sky.html --no-open` | Writes the page somewhere specific, without opening a browser |
 | `constellation view --redact` | Leaves out every brief, return, command and full path, for sharing |
 | `constellation score [SESSION]` | The report in the terminal. `--json` for machines, `--min 80` exits 2 below 80% |
@@ -139,9 +121,10 @@ Add passkey sign-in to Lumen. Keep password login working, store credentials...
 
 ## Privacy
 
-- **Local only.** It reads files on your disk and makes no network calls. The page it writes is one self-contained HTML file with no external scripts, fonts or trackers.
-- **Your words stay in the file.** Briefs and returns are embedded in the page so you can read them. Treat the file like the transcript it came from.
-- **Redact before you share.** `--redact` keeps the shape of the session (timing, types, tokens, tools, grades) and replaces each brief and return with its length and a short hash. It cuts file paths to their last part and leaves out the session title and commands.
+- **This machine only.** The app's server listens on `127.0.0.1`. Every data request must carry a random token that is minted at start-up and passed in the URL fragment, so it never reaches a log or a referrer. Requests that name any other host are refused, which blocks DNS-rebinding pages. No CORS headers are sent, so other sites can't read the data.
+- **No network.** It makes no outside calls. The app ships with no external scripts, fonts or trackers, and a strict Content Security Policy enforces that.
+- **Your words stay yours.** Briefs and returns are shown in full, because that's the point. Treat an exported file like the transcript it came from.
+- **Redact before you share.** `constellation view --redact` keeps the shape of a session (timing, types, tokens, tools, grades). It replaces each brief and return with its length and a short hash, cuts paths to their last part, and leaves out the title and commands.
 
 ## How it reads a session
 
@@ -160,11 +143,13 @@ This file layout is not a published contract. Every field is read as optional: a
 ```bash
 git clone https://github.com/Dhairya-007/agent-constellation
 cd agent-constellation
-python -m unittest discover -s tests -t .
-python -m constellation demo
+python -m unittest discover -s tests -t .      # parser, checks, CLI and server
+cd web && npm install && npm run dev            # the app with hot reload
+python -m constellation serve --port 7477       # in another terminal: the API it talks to
+./scripts/build-demo.sh                         # rebuild the packaged app and the live demo
 ```
 
-The tests and the live demo run on `constellation/demo.py`, which writes an invented session in the real on-disk format. No real transcript is in this repository.
+The app is React, TypeScript and Three.js, built with Vite into `constellation/web/`. CI checks that the committed build matches the source. The tests, screenshots and live demo all run on `constellation/demo.py`, which writes an invented session in the real on-disk format. No real transcript is in this repository.
 
 ## License
 

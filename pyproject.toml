@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "agent-constellation"
-version = "0.1.0"
+version = "0.2.0"
 description = "See how a Claude Code session delegated its work: every subagent as a star, with a graded delegation report."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -31,4 +31,4 @@ constellation = "constellation.cli:main"
 packages = ["constellation"]
 
 [tool.setuptools.package-data]
-constellation = ["viewer.html"]
+constellation = ["viewer.html", "web/*", "web/assets/*"]

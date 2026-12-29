@@ -267,12 +267,30 @@ def read_activity(path: Path) -> Activity:
     return act
 
 
+_URL = re.compile(r"https?://\S+")
+_REPO = re.compile(r"https?://(?:www\.)?github\.com/([\w.-]+/[\w.-]+)")
+
+
 def _session_title(main: Activity) -> str:
+    """A readable title from the first prompt: links become their repo name,
+    shouting is calmed, and the length is capped at a word boundary."""
     prompt = re.sub(r"<[^>]+>", " ", main.first_prompt or "")
-    prompt = " ".join(prompt.split())
+    repos = [m.group(1).rstrip(".") for m in _REPO.finditer(prompt)]
+    prompt = _URL.sub(" ", prompt)
+    prompt = " ".join(prompt.split()).strip(" -:,.")
+    letters = [c for c in prompt if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) / len(letters) > 0.6:
+        prompt = prompt.lower()
+    if prompt:
+        prompt = prompt[0].upper() + prompt[1:]
+    if repos:
+        prompt = f"{repos[0].split('/')[-1]}: {prompt}" if prompt else repos[0]
     if not prompt:
         return "Untitled session"
-    return prompt if len(prompt) <= 120 else prompt[:117].rstrip() + "..."
+    if len(prompt) <= 90:
+        return prompt
+    cut = prompt[:90].rsplit(" ", 1)[0].rstrip(",;:.")
+    return cut + "…"
 
 
 def load_session(path: Path) -> Session:

@@ -30,3 +30,23 @@ jobs:
           python -m pip install .
           constellation demo --no-open -o demo.html
           constellation --version
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Typecheck and build
+        working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+      - name: Committed build matches the source
+        run: |
+          git status --porcelain constellation/web
+          test -z "$(git status --porcelain constellation/web)"

@@ -3,7 +3,11 @@ __pycache__/
 build/
 dist/
 .venv/
+node_modules/
 # Never commit a rendered real session
 *.html
 !constellation/viewer.html
+!constellation/web/index.html
+!web/index.html
 !docs/index.html
+!docs/viewer.html

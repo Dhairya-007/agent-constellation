@@ -122,6 +122,12 @@ def cmd_demo(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    from .server import serve
+
+    return serve(args.root, port=args.port, open_browser=not args.no_open)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="constellation",
@@ -131,12 +137,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--root", type=Path, help="transcripts folder (default ~/.claude/projects)")
     sub = parser.add_subparsers(dest="command")
 
+    p = sub.add_parser("serve", help="open the app: every session, live, in your browser (the default)")
+    p.add_argument("--port", type=int, default=0, help="port on 127.0.0.1 (default: any free port)")
+    p.add_argument("--no-open", action="store_true", help="start the server without opening a browser")
+    p.set_defaults(func=cmd_serve)
+
     p = sub.add_parser("list", help="list sessions that spawned subagents, newest first")
     p.add_argument("-n", "--limit", type=int, default=15)
     p.add_argument("--fast", action="store_true", help="skip grading, just list")
     p.set_defaults(func=cmd_list)
 
-    p = sub.add_parser("view", help="draw a session as an interactive HTML constellation")
+    p = sub.add_parser("view", help="export one session as a single self-contained HTML file")
     p.add_argument("session", nargs="?", default="latest", help="'latest', a session id prefix, or a .jsonl path")
     p.add_argument("-o", "--out", help="where to write the HTML file")
     p.add_argument("--redact", action="store_true", help="drop briefs, returns and full paths, for sharing")
@@ -164,7 +175,7 @@ def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     if not getattr(args, "func", None):
-        args = parser.parse_args(["view", *(argv or sys.argv[1:])])
+        args = parser.parse_args([*(argv if argv is not None else sys.argv[1:]), "serve"])
     try:
         return args.func(args)
     except LookupError as err:
