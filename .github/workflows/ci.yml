@@ -31,6 +31,40 @@ jobs:
           constellation demo --no-open -o demo.html
           constellation --version
 
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Nothing else here builds the image, so a base-image bump or a broken
+      # COPY could land green. It did: the Dockerfile arrived with no check
+      # at all, and the first bump to it was merged on the strength of jobs
+      # that never touched it.
+      - name: Build
+        run: docker build -t agent-constellation:ci .
+
+      # The package has no dependencies and the viewer ships inside it, so a
+      # successful build is not enough -- the entrypoint has to work and the
+      # data files have to be there.
+      - name: The CLI runs in the image
+        run: |
+          docker run --rm agent-constellation:ci --version
+          docker run --rm agent-constellation:ci demo --no-open -o /tmp/demo.html
+
+      - name: It reads a mounted transcripts folder
+        run: |
+          mkdir -p "$RUNNER_TEMP/fake/projects"
+          docker run --rm -v "$RUNNER_TEMP/fake:/transcripts:ro" \
+            agent-constellation:ci list > out.txt 2>&1 || true
+          # An empty folder is the "no sessions" path, not a crash.
+          grep -qi "no claude code sessions" out.txt \
+            || { echo "::error::unexpected output"; cat out.txt; exit 1; }
+
+      - name: It does not run as root
+        run: |
+          user=$(docker run --rm --entrypoint id agent-constellation:ci -un)
+          test "$user" = "stargazer" || { echo "::error::running as $user"; exit 1; }
+
   coverage:
     runs-on: ubuntu-latest
     steps:
