@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import __version__
 from .parse import default_root, find_sessions, load_session, resolve
+from .compare import compare
 from .pricing import load_prices, money, session_cost
 from .render import session_data, write_html
 from .score import report
@@ -150,6 +151,89 @@ def cmd_cost(args) -> int:
     return 0
 
 
+ARROW = {"better": "\u2193", "worse": "\u2191"}
+
+
+def _delta(metric, tty) -> str:
+    """A signed change, coloured green when it went the right way."""
+    if metric["delta"] is None or not metric["delta"]:
+        return _paint("unchanged", "90", tty)
+    key, delta = metric["key"], metric["delta"]
+    if key == "score":
+        text = f"{delta * 100:+.0f} points"
+    elif key == "cost":
+        text = ("+" if delta > 0 else "-") + money(abs(delta)).lstrip("$").join(("$", ""))
+    elif key == "duration":
+        text = ("+" if delta > 0 else "-") + _duration(abs(delta))
+    elif key == "tokens":
+        text = f"{delta:+,}"
+    else:
+        text = f"{delta:+d}"
+    colour = {"better": "32", "worse": "31"}.get(metric["verdict"], "0")
+    return _paint(text, colour, tty)
+
+
+def cmd_compare(args) -> int:
+    before = load_session(resolve(args.before, args.root))
+    after = load_session(resolve(args.after, args.root))
+    data = compare(before, after, cache_ttl=args.cache_ttl)
+
+    if args.json:
+        print(json.dumps(data, indent=2, default=str))
+        return 0
+
+    tty = sys.stdout.isatty() and not args.no_color
+    a, b = data["before"], data["after"]
+    print(f"before  {a['id'][:8]}  {a['title'][:60]}")
+    print(f"after   {b['id'][:8]}  {b['title'][:60]}\n")
+
+    def show(value, key):
+        if value is None:
+            return "-"
+        if key == "score":
+            return f"{value * 100:.0f}%"
+        if key == "cost":
+            return money(value)
+        if key == "duration":
+            return _duration(value)
+        if key == "tokens":
+            return f"{value:,}"
+        return str(value)
+
+    print(f"  {'':<10} {'BEFORE':>13} {'AFTER':>13}   CHANGE")
+    for metric in data["metrics"]:
+        key = metric["key"]
+        print(
+            f"  {key:<10} {show(metric['before'], key):>13} "
+            f"{show(metric['after'], key):>13}   {_delta(metric, tty)}"
+        )
+
+    if data["checks"]:
+        print("\n  checks that moved")
+        for check in data["checks"]:
+            colour = {"better": "32", "worse": "31"}.get(check["verdict"], "90")
+            move = _paint(f"{check['before']} -> {check['after']}", colour, tty)
+            print(f"    {check['title']}: {move}")
+            print(f"      {_paint(check['summary'][:88], '90', tty)}")
+    else:
+        print("\n  " + _paint("no check changed status", "90", tty))
+
+    if data["types"]:
+        print("\n  subagent types")
+        for row in data["types"]:
+            print(f"    {row['type']:<24} {row['before']:>3} -> {row['after']:<3} ({row['delta']:+d})")
+
+    print(
+        "\n  "
+        + _paint(
+            "two runs are not a measurement: task, codebase and luck all differ between them",
+            "90",
+            tty,
+        )
+    )
+    return 0
+
+
 def cmd_demo(args) -> int:
     from .demo import write_demo
 
@@ -218,6 +302,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--no-color", action="store_true")
     p.set_defaults(func=cmd_cost)
+
+    p = sub.add_parser("compare", help="two sessions side by side: grade, checks, cost")
+    p.add_argument("before", help="'latest', a session id prefix, or a .jsonl path")
+    p.add_argument("after", help="'latest', a session id prefix, or a .jsonl path")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--cache-ttl", choices=("5m", "1h"), default="5m")
+    p.add_argument("--no-color", action="store_true")
+    p.set_defaults(func=cmd_compare)
 
     p = sub.add_parser("demo", help="draw a made-up session, to see what the viewer does")
     p.add_argument("-o", "--out")
