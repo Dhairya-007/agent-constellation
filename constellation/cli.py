@@ -13,9 +13,10 @@ from pathlib import Path
 from . import __version__
 from .parse import default_root, find_sessions, load_session, resolve
 from .compare import compare
-from .pricing import load_prices, money, session_cost
+from .pricing import PRICES_AS_OF, load_prices, money, session_cost
 from .render import session_data, write_html
 from .score import report
+from .stats import collect, weakest_checks
 
 MARK = {"pass": "\u2713", "warn": "!", "fail": "\u2717", "skip": "-"}
 ASCII_MARK = {"pass": "+", "warn": "!", "fail": "x", "skip": "-"}
@@ -234,6 +235,71 @@ def cmd_compare(args) -> int:
     return 0
 
 
+def _bar(fraction: float, width: int = 18) -> str:
+    filled = int(round(max(0.0, min(1.0, fraction)) * width))
+    return "\u2588" * filled + "\u00b7" * (width - filled)
+
+
+def cmd_stats(args) -> int:
+    data = collect(args.root, limit=args.limit, cache_ttl=args.cache_ttl, by=args.by)
+    if args.json:
+        print(json.dumps(data, indent=2, default=str))
+        return 0
+    if not data["count"]:
+        print("No sessions with subagents were found under", args.root or default_root())
+        return 1
+
+    tty = sys.stdout.isatty() and not args.no_color
+    mean = data["mean_score"]
+    print(
+        f"{data['count']} sessions, {data['agents']} subagents, "
+        f"{data['tokens']:,} tokens, {money(data['cost'])}"
+    )
+    if mean is not None:
+        print(f"mean delegation score {mean * 100:.0f}%\n")
+    else:
+        print()
+
+    print(f"  {'PERIOD':<10} {'SESSIONS':>8} {'AGENTS':>7} {'COST':>9}  SCORE")
+    for period in data["periods"]:
+        score = period["score"]
+        bar = _bar(score) if score is not None else ""
+        shown = f"{score * 100:3.0f}%" if score is not None else "   -"
+        print(
+            f"  {period['period']:<10} {period['sessions']:>8} {period['agents']:>7} "
+            f"{money(period['cost']):>9}  {shown} {_paint(bar, '36', tty)}"
+        )
+
+    weak = [row for row in weakest_checks(data) if row["fail"] or row["warn"]]
+    if weak:
+        print("\n  checks you fail most often")
+        for row in weak:
+            print(
+                f"    {row['title'][:46]:<46} "
+                f"{row['fail']} fail, {row['warn']} warn of {row['applied']}"
+            )
+    else:
+        print("\n  " + _paint("no check has failed in these sessions", "90", tty))
+
+    if data["types"]:
+        print("\n  subagent types you reach for")
+        top = data["types"].most_common(args.top)
+        widest = max(n for _, n in top)
+        for name, n in top:
+            print(f"    {name[:26]:<26} {n:>4}  {_paint(_bar(n / widest, 24), '35', tty)}")
+
+    if data["skipped"]:
+        print(
+            "\n  "
+            + _paint(f"{len(data['skipped'])} session(s) could not be read", "33", tty)
+        )
+    print(
+        "\n  "
+        + _paint(f"prices as of {PRICES_AS_OF}, {args.cache_ttl} cache writes", "90", tty)
+    )
+    return 0
+
+
 def cmd_demo(args) -> int:
     from .demo import write_demo
 
@@ -310,6 +376,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--cache-ttl", choices=("5m", "1h"), default="5m")
     p.add_argument("--no-color", action="store_true")
     p.set_defaults(func=cmd_compare)
+
+    p = sub.add_parser("stats", help="every session at once: spend, grades and habits over time")
+    p.add_argument("-n", "--limit", type=int, help="only the N newest sessions")
+    p.add_argument("--by", choices=("day", "week", "month"), default="week")
+    p.add_argument("--top", type=int, default=8, help="subagent types to list (default 8)")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--cache-ttl", choices=("5m", "1h"), default="5m")
+    p.add_argument("--no-color", action="store_true")
+    p.set_defaults(func=cmd_stats)
 
     p = sub.add_parser("demo", help="draw a made-up session, to see what the viewer does")
     p.add_argument("-o", "--out")
