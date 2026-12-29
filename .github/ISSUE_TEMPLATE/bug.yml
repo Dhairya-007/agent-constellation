@@ -1,0 +1,37 @@
+name: Bug
+description: Something does not work
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please do not paste a transcript.** They contain your prompts, your
+        code and possibly your secrets. `constellation score --redact` or a
+        description of the shape is enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: The command you ran
+      description: Does `constellation demo` show the same problem?
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`constellation --version`, plus your OS and Python version"
+    validations:
+      required: true
