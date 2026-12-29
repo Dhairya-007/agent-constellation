@@ -7,7 +7,7 @@
 Agent Constellation turns a Claude Code session into a night sky you can fly through, in 2D or 3D. Every subagent is a star on its own orbit. Its arc runs from the moment it was dispatched to the moment it returned. Underneath is a graded report on how well the work was split.
 
 [![CI](https://github.com/Dhairya-007/agent-constellation/actions/workflows/ci.yml/badge.svg)](https://github.com/Dhairya-007/agent-constellation/actions/workflows/ci.yml)
-![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-338ced)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-338ced)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-0-0aac23)
 ![Runs offline](https://img.shields.io/badge/network-none-9887ef)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f3d48a)](LICENSE)

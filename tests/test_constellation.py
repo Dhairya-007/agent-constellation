@@ -53,7 +53,7 @@ class DemoSession(unittest.TestCase):
         # (text + handback) as two records with the same id and usage.
         fetch = self.agent("Read the WebAuthn Level 3 spec")
         turns = fetch.activity.turns
-        records = sum(1 for line in (self.path.parent / self.session.id / "subagents" / "agent-a3fetch.jsonl").open()
+        records = sum(1 for line in (self.path.parent / self.session.id / "subagents" / "agent-a3fetch.jsonl").open(encoding="utf-8")
                       if '"assistant"' in line)
         self.assertEqual(records, turns + 1)
 
@@ -121,10 +121,23 @@ class DemoSession(unittest.TestCase):
     def test_cli_view_writes_html(self):
         out = self.root / "out.html"
         self.assertEqual(main(["--root", str(self.root), "view", "--no-open", "-o", str(out)]), 0)
-        self.assertIn("Agent Constellation", out.read_text())
+        self.assertIn("Agent Constellation", out.read_text(encoding="utf-8"))
 
 
 class Robustness(unittest.TestCase):
+    def test_marks_fall_back_to_ascii(self):
+        import io
+        import sys
+        from constellation import cli
+
+        real = sys.stdout
+        sys.stdout = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+        try:
+            self.assertEqual(cli._marks()["pass"], "+")
+        finally:
+            sys.stdout = real
+        self.assertIn(cli._marks()["pass"], ("+", "\u2713"))
+
     def test_slots_follow_the_type(self):
         self.assertEqual(slot_for("general-purpose"), 1)
         self.assertEqual(slot_for("Explore"), 2)
@@ -136,8 +149,8 @@ class Robustness(unittest.TestCase):
             project = Path(tmp) / "p"
             sub = project / "s1" / "subagents"
             sub.mkdir(parents=True)
-            (project / "s1.jsonl").write_text('not json\n{"type":"user","message":{"role":"user","content":"hi"}}\n')
-            (sub / "agent-x.jsonl").write_text('{"type":"assistant","message":{"id":"m","content":[{"type":"text","text":"done"}]}}\n{broken\n')
+            (project / "s1.jsonl").write_text('not json\n{"type":"user","message":{"role":"user","content":"hi"}}\n', encoding="utf-8")
+            (sub / "agent-x.jsonl").write_text('{"type":"assistant","message":{"id":"m","content":[{"type":"text","text":"done"}]}}\n{broken\n', encoding="utf-8")
             session = load_session(project / "s1.jsonl")
             self.assertEqual(len(session.agents), 1)
             self.assertEqual(session.agents[0].result, "done")

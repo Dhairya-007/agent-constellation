@@ -16,6 +16,16 @@ from .render import session_data, write_html
 from .score import report
 
 MARK = {"pass": "\u2713", "warn": "!", "fail": "\u2717", "skip": "-"}
+ASCII_MARK = {"pass": "+", "warn": "!", "fail": "x", "skip": "-"}
+
+
+def _marks() -> dict:
+    """Check marks the console can print; Windows consoles may use cp1252."""
+    try:
+        "".join(MARK.values()).encode(sys.stdout.encoding or "ascii")
+        return MARK
+    except (UnicodeEncodeError, LookupError):
+        return ASCII_MARK
 COLOR = {"pass": "32", "warn": "33", "fail": "31", "skip": "90"}
 
 
@@ -87,9 +97,10 @@ def cmd_score(args) -> int:
         f"{_duration((session.end or 0) - (session.start or 0))}  ->  "
         f"grade {_paint(rep['grade'], '1', tty)} ({score})\n"
     )
+    marks = _marks()
     for check in rep["checks"]:
         status = check["status"]
-        print(f" {_paint(MARK[status], COLOR[status], tty)} {check['title']}: {check['summary']}")
+        print(f" {_paint(marks[status], COLOR[status], tty)} {check['title']}: {check['summary']}")
         for line in check["evidence"][: args.evidence]:
             print(f"     {_paint(line, '90', tty)}")
     if args.min is not None and rep["score"] is not None and rep["score"] * 100 < args.min:
