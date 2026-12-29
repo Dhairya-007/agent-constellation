@@ -179,8 +179,9 @@ class Root(unittest.TestCase):
 
         before = os.environ.get("CONSTELLATION_ROOT")
         try:
-            os.environ["CONSTELLATION_ROOT"] = "/tmp/constellation-test-root"
-            self.assertEqual(str(default_root()), "/tmp/constellation-test-root")
+            # Path, not str: Windows renders separators the other way.
+            os.environ["CONSTELLATION_ROOT"] = str(Path(tempfile.gettempdir()) / "ac-root")
+            self.assertEqual(default_root(), Path(tempfile.gettempdir()) / "ac-root")
         finally:
             if before is None:
                 os.environ.pop("CONSTELLATION_ROOT", None)
@@ -194,7 +195,7 @@ class Root(unittest.TestCase):
 
         before = os.environ.pop("CONSTELLATION_ROOT", None)
         try:
-            self.assertTrue(str(default_root()).endswith(".claude/projects"))
+            self.assertEqual(default_root().parts[-2:], (".claude", "projects"))
         finally:
             if before is not None:
                 os.environ["CONSTELLATION_ROOT"] = before

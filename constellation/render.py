@@ -180,9 +180,12 @@ def write_html(session: Session, out: Path, redact: bool = False) -> Path:
 
 
 MARK_MD = {"pass": "\u2705", "warn": "\u26a0\ufe0f", "fail": "\u274c", "skip": "\u2796"}
+MARK_MD_ASCII = {"pass": "pass", "warn": "warn", "fail": "FAIL", "skip": "n/a"}
 
 
-def markdown_report(session, redact: bool = False, evidence: int = 2) -> str:
+def markdown_report(
+    session, redact: bool = False, evidence: int = 2, ascii_marks: bool = False
+) -> str:
     """The delegation report as markdown, for a pull request or an issue.
 
     Redacted by default is wrong here -- a report you paste somewhere is a
@@ -192,6 +195,7 @@ def markdown_report(session, redact: bool = False, evidence: int = 2) -> str:
     from .pricing import load_prices, money, session_cost
     from .score import max_concurrency, report
 
+    marks = MARK_MD_ASCII if ascii_marks else MARK_MD
     rep = report(session)
     cost = session_cost(session, table=load_prices())
     duration = 0.0
@@ -216,7 +220,7 @@ def markdown_report(session, redact: bool = False, evidence: int = 2) -> str:
     ]
     for check in rep["checks"]:
         summary = " ".join(check["summary"].split())
-        out.append(f"| {MARK_MD[check['status']]} | {check['title']} | {summary} |")
+        out.append(f"| {marks[check['status']]} | {check['title']} | {summary} |")
 
     failing = [c for c in rep["checks"] if c["status"] in ("fail", "warn") and c["evidence"]]
     if failing:

@@ -38,6 +38,20 @@ def _paint(text: str, code: str, enabled: bool) -> str:
     return f"\033[{code}m{text}\033[0m" if enabled else text
 
 
+def _encodable(text: str) -> bool:
+    """Whether stdout can print this. Windows consoles may still be cp1252."""
+    try:
+        text.encode(sys.stdout.encoding or "ascii")
+        return True
+    except (UnicodeEncodeError, LookupError):
+        return False
+
+
+#: Block and dot, with ASCII that survives a cp1252 console.
+BAR_GLYPHS = ("\u2588", "\u00b7")
+ASCII_BAR_GLYPHS = ("#", ".")
+
+
 def _duration(seconds: float | None) -> str:
     if not seconds or seconds < 0:
         return "-"
@@ -94,7 +108,13 @@ def cmd_score(args) -> int:
         print(json.dumps(data if args.full else data["report"], indent=2))
         return 0
     if args.markdown:
-        print(markdown_report(session, redact=args.redact, evidence=args.evidence))
+        text = markdown_report(session, redact=args.redact, evidence=args.evidence)
+        # The emoji belong in the markdown; a cp1252 console does not have
+        # them. Falling back keeps the command usable where piping to a file
+        # would have worked but printing would have raised.
+        print(text if _encodable(text) else markdown_report(
+            session, redact=args.redact, evidence=args.evidence, ascii_marks=True
+        ))
         return 0
     rep = report(session)
     tty = sys.stdout.isatty() and not args.no_color
@@ -155,9 +175,6 @@ def cmd_cost(args) -> int:
     print("\n  " + _paint("; ".join(notes), "90", tty))
     print(_paint(f"  {data['source']}", "90", tty))
     return 0
-
-
-ARROW = {"better": "\u2193", "worse": "\u2191"}
 
 
 def _delta(metric, tty) -> str:
@@ -241,8 +258,9 @@ def cmd_compare(args) -> int:
 
 
 def _bar(fraction: float, width: int = 18) -> str:
+    full, empty = BAR_GLYPHS if _encodable("".join(BAR_GLYPHS)) else ASCII_BAR_GLYPHS
     filled = int(round(max(0.0, min(1.0, fraction)) * width))
-    return "\u2588" * filled + "\u00b7" * (width - filled)
+    return full * filled + empty * (width - filled)
 
 
 def cmd_stats(args) -> int:
