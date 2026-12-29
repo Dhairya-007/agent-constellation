@@ -1,0 +1,29 @@
+name: Feature
+description: Suggest something it should do
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Two constraints shape what can be accepted: no Python dependencies,
+        and nothing leaves the machine. See CONTRIBUTING.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to find out?
+      description: The question about a session you cannot currently answer.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would answer it
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where would it live
+      options: [the app, a CLI command, the delegation report, not sure]
+    validations:
+      required: true
